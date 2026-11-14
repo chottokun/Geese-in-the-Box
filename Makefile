@@ -1,4 +1,4 @@
-.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui menu
+.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
 
 
 # ==========================================
@@ -47,17 +47,20 @@ help:
 	@echo "   make session         : Goose CLI 対話セッションの起動 (ターミナル)"
 	@echo "   make gui             : Goose GUI デスクトップ環境の起動 (http://localhost:6080/vnc.html)"
 	@echo "   make serve           : Goose Desktop 向け ACP サーバー起動"
+	@echo "   make upgrade-goose   : Goose のアップグレード"
 	@echo ""
 	@echo " [OpenCode 操作]"
 	@echo "   make build-opencode  : OpenCode コンテナのビルド"
 	@echo "   make run-opencode    : OpenCode 対話セッションの起動 (ターミナル)"
 	@echo "   make run-opencode-gui: OpenCode GUI デスクトップ環境の起動 (http://localhost:6081/vnc.html)"
+	@echo "   make upgrade-opencode: OpenCode のアップグレード"
 	@echo ""
 	@echo " [OpenClaw 操作]"
 	@echo "   make build-openclaw  : OpenClaw コンテナのビルド"
 	@echo "   make run-openclaw    : OpenClaw 対話セッションの起動 (ターミナル)"
 	@echo "   make run-openclaw-gui: OpenClaw GUI デスクトップ環境の起動 (http://localhost:6082/vnc.html)"
 	@echo "   make stop-openclaw   : OpenClaw コンテナの停止"
+	@echo "   make upgrade-openclaw: OpenClaw のアップグレード"
 	@echo ""
 	@echo " [DeepSeek Harness (dsh) 操作]"
 	@echo "   make build-dsh       : dsh コンテナのビルド"
@@ -70,6 +73,12 @@ help:
 	@echo "   make run-hermes      : Hermes 対話セッションの起動 (ターミナル)"
 	@echo "   make run-hermes-gui  : Hermes GUI デスクトップ環境の起動 (http://localhost:6084/vnc.html)"
 	@echo "   make upgrade-hermes  : Hermes のアップグレード"
+	@echo ""
+	@echo " [一括アップグレード・更新確認・イメージ取得]"
+	@echo "   make check-updates   : 各エージェントの上流最新バージョンを確認"
+	@echo "   make apply-updates   : 更新可能なエージェントバージョンを一括反映"
+	@echo "   make pull            : GHCR からビルド済みエージェントイメージを取得"
+	@echo "   make upgrade-all     : 全エージェントイメージのアップグレード"
 	@echo "=========================================================="
 
 # コンテナイメージのビルド
@@ -133,9 +142,17 @@ test: up-proxy
 session: up-proxy
 	$(DOCKER_COMPOSE) run $(RM_FLAG) goose-agent /bin/start-goose.sh
 
+# Goose のアップグレード
+upgrade-goose:
+	$(DOCKER_COMPOSE) build --no-cache goose-agent
+
 # OpenCode コンテナのビルド
 build-opencode:
 	$(DOCKER_COMPOSE) --profile opencode build opencode
+
+# OpenCode のアップグレード
+upgrade-opencode:
+	$(DOCKER_COMPOSE) --profile opencode build --no-cache opencode
 
 # OpenCode 対話セッションの起動 (TUI モード)
 run-opencode: up-proxy
@@ -154,6 +171,10 @@ run-opencode-gui: up-proxy
 # OpenClaw コンテナのビルド
 build-openclaw:
 	$(DOCKER_COMPOSE) --profile openclaw build openclaw
+
+# OpenClaw のアップグレード
+upgrade-openclaw:
+	$(DOCKER_COMPOSE) --profile openclaw build --no-cache openclaw
 
 # OpenClaw 対話セッションの起動 (TUI モード)
 run-openclaw: up-proxy
@@ -215,6 +236,21 @@ run-hermes-gui: up-proxy
 # Hermes のアップグレード
 upgrade-hermes:
 	$(DOCKER_COMPOSE) --profile hermes build --no-cache hermes
+
+# 全エージェントイメージの一括アップグレード
+upgrade-all: upgrade-goose upgrade-opencode upgrade-openclaw upgrade-dsh upgrade-hermes
+
+# エージェント上流バージョンの確認
+check-updates:
+	uv run python bin/check-agent-updates.py
+
+# エージェント最新バージョンの設定反映
+apply-updates:
+	uv run python bin/check-agent-updates.py --apply
+
+# GHCR からビルド済みイメージを取得
+pull:
+	$(DOCKER_COMPOSE) --profile opencode --profile openclaw --profile dsh --profile hermes pull
 
 # Goose Desktop 向け ACP サーバー起動 (ポート 3284)
 serve: up-proxy

@@ -55,7 +55,10 @@ cp .env.example .env
 Docker イメージをビルドし、エージェントを起動します。用途に合わせてコマンドを選択してください。
 
 ```bash
-# 基本ビルド (Goose + プロキシ基盤)
+# 🌟 ビルド済みイメージを取得してすぐに開始する場合 (推奨・高速)
+make pull
+
+# ローカルで基本ビルドする場合 (Goose + プロキシ基盤)
 make build
 
 # 🌟 インタラクティブ CLI ランチャーで起動する (最も簡単)
@@ -69,14 +72,17 @@ make session
 - **Goose**:
   - ターミナル: `make session`
   - GUI (ブラウザ仮想デスクトップ): `make gui` (ポート: 6080)
+  - アップグレード: `make upgrade-goose`
 - **OpenCode**:
   - ビルド: `make build-opencode`
   - ターミナル: `make run-opencode`
   - GUI (ブラウザ仮想デスクトップ): `make run-opencode-gui` (ポート: 6081)
+  - アップグレード: `make upgrade-opencode`
 - **OpenClaw 2.0**:
   - ビルド: `make build-openclaw`
   - ターミナル: `make run-openclaw`
   - GUI (ブラウザ仮想デスクトップ): `make run-openclaw-gui` (ポート: 6082)
+  - アップグレード: `make upgrade-openclaw`
 - **DeepSeek Harness (`dsh`)**:
   - ビルド: `make build-dsh`
   - ターミナル: `make run-dsh`
@@ -87,6 +93,12 @@ make session
   - ターミナル: `make run-hermes`
   - GUI (ブラウザ仮想デスクトップ): `make run-hermes-gui` (ポート: 6084)
   - アップグレード: `make upgrade-hermes`
+
+**エージェントの更新確認・一括アップグレード & イメージ取得**:
+- **上流バージョンの確認**: `make check-updates`
+- **最新バージョンの定義反映**: `make apply-updates`
+- **ビルド済みイメージの取得 (GHCR)**: `make pull`
+- **全エージェントの再ビルド**: `make upgrade-all`
 
 **コンテナの再作成・リセット & 実行オプション**:
 - **コンテナ破棄・強制再作成**: `make recreate` (既存コンテナを破棄してイメージから再生成)

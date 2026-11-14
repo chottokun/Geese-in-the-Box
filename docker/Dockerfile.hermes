@@ -3,7 +3,10 @@ FROM debian:bookworm-slim
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-# 1. 基本ツール + GUI/noVNC + 日本語入力
+# 0. uv / uvx のマルチステージコピー（高速・安全・決定論的）
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+# 1. 全エージェント共通ベースツール + GUI/noVNC + 日本語入力
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     wget \
@@ -12,9 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     htop \
     jq \
-    nodejs \
     ripgrep \
-    ffmpeg \
     # GUI デスクトップ環境 (Xfce4 + Xvfb + D-Bus)
     xvfb \
     xfce4 \
@@ -28,15 +29,20 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     # 日本語フォント
     fonts-noto-cjk \
     fonts-noto-color-emoji \
-    libatomic1 \
     # 日本語入力システム (Fcitx5 + Mozc)
     fcitx5 \
     fcitx5-mozc \
     fcitx5-frontend-gtk2 \
     fcitx5-frontend-gtk3 \
     fcitx5-frontend-qt5 \
-    && rm -rf /var/lib/apt/lists/* \
-    && curl -fsSL https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="/usr/local/bin" bash
+    && rm -rf /var/lib/apt/lists/*
+
+# 1b. Hermes 固有ランタイム・ライブラリ
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    nodejs \
+    ffmpeg \
+    libatomic1 \
+    && rm -rf /var/lib/apt/lists/*
 
 # 2. 非rootユーザーの作成
 ARG UID=1000

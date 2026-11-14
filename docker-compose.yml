@@ -59,7 +59,9 @@ services:
     build:
       context: .
       dockerfile: goose/Dockerfile
-    image: goose-agent:latest
+      args:
+        GOOSE_VERSION: ${GOOSE_VERSION:-1.59.1}
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}goose-agent:${IMAGE_TAG:-latest}
     container_name: goose-agent
     stdin_open: true
     tty: true
@@ -152,7 +154,7 @@ services:
   # 可観測性ダッシュボード自動集計ワーカー (常駐・自動更新)
   # ------------------------------------------------------------
   report-watcher:
-    image: goose-agent:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}goose-agent:${IMAGE_TAG:-latest}
     container_name: report-watcher
     user: "${UID:-1000}:${GID:-1000}"
     restart: unless-stopped
@@ -185,7 +187,9 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.opencode
-    image: opencode-agent:latest
+      args:
+        OPENCODE_VERSION: ${OPENCODE_VERSION:-2.3.0}
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}opencode-agent:${IMAGE_TAG:-latest}
     container_name: opencode-agent
     profiles: ["opencode"]
     stdin_open: true
@@ -233,7 +237,9 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.openclaw
-    image: openclaw-agent:latest
+      args:
+        OPENCLAW_VERSION: ${OPENCLAW_VERSION:-latest}
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}openclaw-agent:${IMAGE_TAG:-latest}
     container_name: openclaw-agent
     profiles: ["openclaw"]
     stdin_open: true
@@ -296,8 +302,8 @@ services:
       context: .
       dockerfile: docker/Dockerfile.dsh
       args:
-        DSH_VERSION: ${DSH_VERSION:-dsh-v0.2.1-alpha.1}
-    image: dsh-agent:latest
+        DSH_VERSION: ${DSH_VERSION:-dsh-v0.2.2-rc.3}
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}dsh-agent:${IMAGE_TAG:-latest}
     container_name: dsh-agent
     profiles: ["dsh"]
     stdin_open: true
@@ -345,7 +351,7 @@ services:
       dockerfile: docker/Dockerfile.hermes
       args:
         HERMES_VERSION: ${HERMES_VERSION:-main}
-    image: hermes-agent:latest
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}hermes-agent:${IMAGE_TAG:-latest}
     container_name: hermes-agent
     profiles: ["hermes"]
     stdin_open: true

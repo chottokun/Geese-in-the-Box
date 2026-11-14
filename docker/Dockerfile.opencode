@@ -6,31 +6,16 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 # 0. uv / uvx のマルチステージコピー（高速・安全・決定論的）
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# 1. 基本ツール + GUI/noVNC + 日本語入力 + 開発ランタイム
+# 1. 全エージェント共通ベースツール + GUI/noVNC + 日本語入力
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     wget \
     ca-certificates \
     git \
-    bzip2 \
-    unzip \
-    zip \
-    patch \
     procps \
     htop \
     jq \
     ripgrep \
-    tree \
-    nano \
-    less \
-    zenity \
-    # ビルドツール
-    build-essential \
-    python3 \
-    python3-pip \
-    python3-venv \
-    nodejs \
-    npm \
     # GUI デスクトップ環境 (Xfce4 + Xvfb + D-Bus)
     xvfb \
     xfce4 \
@@ -52,22 +37,43 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fcitx5-frontend-qt5 \
     && rm -rf /var/lib/apt/lists/*
 
+# 1b. OpenCode 固有の開発ツール・ランタイム
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bzip2 \
+    unzip \
+    zip \
+    patch \
+    tree \
+    nano \
+    less \
+    zenity \
+    build-essential \
+    python3 \
+    python3-pip \
+    python3-venv \
+    nodejs \
+    npm \
+    && rm -rf /var/lib/apt/lists/*
+
 # 2. OpenCode CLI のインストール
-RUN npm install -g @opencode/cli
+ARG OPENCODE_VERSION=2.3.0
+RUN npm install -g @opencode/cli@${OPENCODE_VERSION}
 
 # 3. OpenCode Desktop (.deb) のインストール + --no-sandbox ラッパーの設置
-ARG OPENCODE_VERSION=1.18.35
 RUN curl -fsSL "https://github.com/anomalyco/opencode/releases/download/v${OPENCODE_VERSION}/opencode-desktop-linux-amd64.deb" -o /tmp/opencode.deb \
     && apt-get update \
     && apt-get install -y --no-install-recommends /tmp/opencode.deb \
     && rm -f /tmp/opencode.deb \
     && rm -rf /var/lib/apt/lists/* \
-    && if [ -f /opt/OpenCode/ai.opencode.desktop ]; then \
-         mv /opt/OpenCode/ai.opencode.desktop /opt/OpenCode/ai.opencode.desktop.real \
-         && printf '#!/bin/bash\nexport GTK_IM_MODULE=fcitx\nexport QT_IM_MODULE=fcitx\nexport XMODIFIERS=@im=fcitx\nexec /opt/OpenCode/ai.opencode.desktop.real --no-sandbox --enable-features=UseOzonePlatform --ozone-platform=x11 --enable-wayland-ime "$@"\n' > /opt/OpenCode/ai.opencode.desktop \
-         && chmod +x /opt/OpenCode/ai.opencode.desktop \
-         && ln -sf /opt/OpenCode/ai.opencode.desktop /usr/local/bin/opencode-desktop; \
-       fi
+    && for bin_path in /opt/OpenCode/ai.opencode /opt/OpenCode/ai.opencode.desktop; do \
+         if [ -f "$bin_path" ]; then \
+           mv "$bin_path" "${bin_path}.real" \
+           && printf '#!/bin/bash\nexport GTK_IM_MODULE=fcitx\nexport QT_IM_MODULE=fcitx\nexport XMODIFIERS=@im=fcitx\nexec %s.real --no-sandbox --enable-features=UseOzonePlatform --ozone-platform=x11 --enable-wayland-ime "$@"\n' "$bin_path" > "$bin_path" \
+           && chmod +x "$bin_path" \
+           && ln -sf "$bin_path" /usr/local/bin/opencode-desktop; \
+           break; \
+         fi; \
+       done
 
 # 4. 非rootユーザーの作成
 ARG UID=1000

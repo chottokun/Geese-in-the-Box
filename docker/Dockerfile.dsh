@@ -1,27 +1,25 @@
-FROM node:22-bookworm AS builder
+FROM node:24-bookworm AS builder
 
 # DSH バージョン指定
-ARG DSH_VERSION=dsh-v0.2.1-alpha.1
+ARG DSH_VERSION=dsh-v0.2.2-rc.3
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /build
-RUN git clone -b ${DSH_VERSION} https://github.com/deepseek-ai/deepseek-harness.git dsh \
+RUN git clone --depth 1 -b ${DSH_VERSION} https://github.com/deepseek-ai/deepseek-harness.git dsh \
     && cd dsh \
     && pnpm install \
-    && pnpm run build
+    && pnpm run build \
+    && rm -rf .git
 
 FROM debian:bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-# Node.js 22 のマルチステージコピー (DSH の Node >= 20.12.0 要件を満たす)
-COPY --from=builder /usr/local/bin/node /usr/local/bin/
-COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
-RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
-    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
+# 0. uv / uvx のマルチステージコピー（高速・安全・決定論的）
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# 1. 基本ツール + GUI/noVNC + 日本語入力 + Chromium
+# 1. 全エージェント共通ベースツール + GUI/noVNC + 日本語入力
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     wget \
@@ -30,6 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     procps \
     htop \
     jq \
+    ripgrep \
     # GUI デスクトップ環境 (Xfce4 + Xvfb + D-Bus)
     xvfb \
     xfce4 \
@@ -49,21 +48,30 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fcitx5-frontend-gtk2 \
     fcitx5-frontend-gtk3 \
     fcitx5-frontend-qt5 \
-    # Web UI 表示用ブラウザ
+    && rm -rf /var/lib/apt/lists/*
+
+# 1b. DSH 固有の Web UI 表示用ブラウザ (Chromium)
+RUN apt-get update && apt-get install -y --no-install-recommends \
     chromium \
     chromium-sandbox \
     && rm -rf /var/lib/apt/lists/*
 
-# 2. ビルドした DSH の配置
-COPY --from=builder /build/dsh /opt/dsh
+# Node.js 24 のマルチステージコピー (DSH の Node >= 24.9.0 要件を満たす)
+COPY --from=builder /usr/local/bin/node /usr/local/bin/
+COPY --from=builder /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
-# 3. 非rootユーザーの作成
+# 2. 非rootユーザーの作成（先に作成して --chown によるコピーを効率化）
 ARG UID=1000
 ARG GID=1000
 RUN groupadd -g ${GID} sandboxuser \
     && useradd -m -u ${UID} -g sandboxuser -s /bin/bash sandboxuser \
     && mkdir -p /workspace /home/sandboxuser/.config/fcitx5 /home/sandboxuser/Desktop \
-    && chown -R sandboxuser:sandboxuser /home/sandboxuser /workspace /opt/dsh
+    && chown -R sandboxuser:sandboxuser /home/sandboxuser /workspace
+
+# 3. ビルドした DSH の配置（レイヤー複製防止のため --chown で直接所有権設定）
+COPY --from=builder --chown=${UID}:${GID} /build/dsh /opt/dsh
 
 # 4. デスクトップ設定
 RUN printf "[Groups/0]\nName=Default\nDefault Layout=jp\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-jp\nLayout=\n\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[GroupOrder]\n0=Default\n" > /home/sandboxuser/.config/fcitx5/profile \

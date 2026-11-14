@@ -27,6 +27,8 @@ echo "7. OpenCode Desktop GUI アプリを起動 (作業ディレクトリ: /wor
 cd /workspace
 if [ -f /usr/local/bin/opencode-desktop ]; then
     /usr/local/bin/opencode-desktop &
+elif [ -f /opt/OpenCode/ai.opencode ]; then
+    /opt/OpenCode/ai.opencode --no-sandbox &
 elif [ -f /opt/OpenCode/ai.opencode.desktop ]; then
     /opt/OpenCode/ai.opencode.desktop --no-sandbox &
 elif command -v opencode >/dev/null 2>&1; then

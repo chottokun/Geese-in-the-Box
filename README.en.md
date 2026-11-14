@@ -54,7 +54,10 @@ cp .env.example .env
 Build the Docker images and start the agent. Choose the command based on your workflow.
 
 ```bash
-# Base build (Goose + Proxy infrastructure)
+# 🌟 Pull pre-built agent images from GHCR (Recommended & Fast)
+make pull
+
+# Or build locally (Goose + Proxy infrastructure)
 make build
 
 # 🌟 Launch with interactive CLI launcher (Easiest method)
@@ -68,14 +71,17 @@ make session
 - **Goose**:
   - Terminal: `make session`
   - GUI (Browser Virtual Desktop): `make gui` (port: 6080)
+  - Upgrade: `make upgrade-goose`
 - **OpenCode**:
   - Build: `make build-opencode`
   - Terminal: `make run-opencode`
   - GUI (Browser Virtual Desktop): `make run-opencode-gui` (port: 6081)
+  - Upgrade: `make upgrade-opencode`
 - **OpenClaw 2.0**:
   - Build: `make build-openclaw`
   - Terminal: `make run-openclaw`
   - GUI (Browser Virtual Desktop): `make run-openclaw-gui` (port: 6082)
+  - Upgrade: `make upgrade-openclaw`
 - **DeepSeek Harness (`dsh`)**:
   - Build: `make build-dsh`
   - Terminal: `make run-dsh`
@@ -86,6 +92,12 @@ make session
   - Terminal: `make run-hermes`
   - GUI (Browser Virtual Desktop): `make run-hermes-gui` (port: 6084)
   - Upgrade: `make upgrade-hermes`
+
+**Agent Version Checking, Bulk Upgrade & Pre-built Images**:
+- **Check upstream versions**: `make check-updates`
+- **Apply latest versions to config**: `make apply-updates`
+- **Pull pre-built images (GHCR)**: `make pull`
+- **Rebuild all agent images**: `make upgrade-all`
 
 **Container Recreation, Reset & Execution Options**:
 - **Recreate containers**: `make recreate` (Drop existing containers and force-recreate fresh from image)

@@ -7,35 +7,16 @@ ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 # 0. uv / uvx のマルチステージコピー（高速・安全・決定論的）
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# 1. 基本ツール + GUI/noVNC + 日本語入力 + 開発ランタイム/MCPツールのインストール
+# 1. 全エージェント共通ベースツール + GUI/noVNC + 日本語入力
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     wget \
     ca-certificates \
     git \
-    bzip2 \
-    unzip \
-    zip \
-    patch \
     procps \
     htop \
     jq \
     ripgrep \
-    tree \
-    nano \
-    less \
-    zenity \
-    # ビルドツール
-    build-essential \
-    # 言語ランタイム & パッケージマネージャ (Python / Node.js / MCP)
-    python3 \
-    python3-pip \
-    python3-venv \
-    pipx \
-    nodejs \
-    npm \
-    # ターミナルマルチプレクサ (セッション・バックグラウンド管理)
-    tmux \
     # GUI デスクトップ環境 (Xfce4 + Xvfb + D-Bus)
     xvfb \
     xfce4 \
@@ -57,8 +38,28 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     fcitx5-frontend-qt5 \
     && rm -rf /var/lib/apt/lists/*
 
+# 1b. Goose 固有の開発ツール・ランタイム・MCP基盤
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bzip2 \
+    unzip \
+    zip \
+    patch \
+    tree \
+    nano \
+    less \
+    zenity \
+    build-essential \
+    python3 \
+    python3-pip \
+    python3-venv \
+    pipx \
+    nodejs \
+    npm \
+    tmux \
+    && rm -rf /var/lib/apt/lists/*
+
 # 2. 公式 Goose Desktop GUI (.deb) のインストール + --no-sandbox ラッパーの設置
-ARG GOOSE_VERSION=1.50.0
+ARG GOOSE_VERSION=1.59.1
 RUN curl -fsSL "https://github.com/block/goose/releases/download/v${GOOSE_VERSION}/goose_${GOOSE_VERSION}_amd64.deb" -o /tmp/goose.deb \
     && apt-get update \
     && apt-get install -y --no-install-recommends /tmp/goose.deb \
