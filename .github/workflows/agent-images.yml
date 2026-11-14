@@ -47,7 +47,6 @@ concurrency:
 jobs:
   build-and-verify:
     name: Build ${{ matrix.name }}
-    if: github.event_name != 'workflow_dispatch' || inputs.agent == 'all' || inputs.agent == matrix.name
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -70,18 +69,32 @@ jobs:
             smoke_cmd: /home/sandboxuser/.local/bin/hermes --version
 
     steps:
+      - name: 実行対象の判定
+        id: filter
+        run: |
+          TARGET="${{ github.event.inputs.agent }}"
+          if [ -z "$TARGET" ] || [ "$TARGET" = "all" ] || [ "$TARGET" = "${{ matrix.name }}" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: リポジトリのチェックアウト
+        if: steps.filter.outputs.run == 'true'
         uses: actions/checkout@v4
 
       - name: ディスク空き容量の確保
+        if: steps.filter.outputs.run == 'true'
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/share/swift || true
           df -h
 
       - name: Docker Buildx のセットアップ
+        if: steps.filter.outputs.run == 'true'
         uses: docker/setup-buildx-action@v3
 
       - name: イメージメタデータの設定
+        if: steps.filter.outputs.run == 'true'
         id: meta
         run: |
           REPO_LOWER=$(echo "${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
@@ -90,7 +103,7 @@ jobs:
           echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: GitHub Container Registry へログイン
-        if: github.event_name != 'pull_request'
+        if: steps.filter.outputs.run == 'true' && github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
@@ -98,6 +111,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: コンテナイメージのビルド（ローカル検証用ロード）
+        if: steps.filter.outputs.run == 'true'
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -108,11 +122,12 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.name }},mode=max
 
       - name: スモークテスト（CLI バージョン確認）
+        if: steps.filter.outputs.run == 'true'
         run: |
           docker run --rm ${{ steps.meta.outputs.image }}:ci-test ${{ matrix.smoke_cmd }}
 
       - name: GHCR へイメージを Push
-        if: github.event_name != 'pull_request'
+        if: steps.filter.outputs.run == 'true' && github.event_name != 'pull_request'
         uses: docker/build-push-action@v6
         with:
           context: .
