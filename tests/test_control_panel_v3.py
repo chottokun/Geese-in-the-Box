@@ -85,7 +85,8 @@ def test_openshell_backend_commands():
     assert recorded[-1] == ["openshell", "policy", "update", "fh-1", "--clear-network-policies"]
 
 
-def test_hybrid_backend_dispatches_both():
+def test_hybrid_backend_dispatches_both(monkeypatch):
+    monkeypatch.setattr(backend, 'reconfigure_squid', lambda: (True, 'squid-ok'))
     recorded = []
     os_be = backend.OpenShellBackend(
         sandbox_name="fh-hyb",
