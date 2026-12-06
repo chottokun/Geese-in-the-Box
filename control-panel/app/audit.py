@@ -143,3 +143,12 @@ def get_operation_audit(limit: int = Query(50, ge=1, le=200)):
         return {"error": f"操作ログの読み込みに失敗しました: {e}", "operations": []}
 
     return {"operations": operations}
+
+
+@router.get("/openshell/denied", dependencies=[Depends(get_current_user)])
+def get_openshell_denied_logs(limit: int = Query(50, ge=1, le=500)):
+    """OpenShell OCSF テキストログから DENIED イベントを構造化して返す。"""
+    from app.backend import OpenShellBackend
+
+    events = OpenShellBackend().get_denied_logs(limit=limit)
+    return {"logs": events, "count": len(events)}

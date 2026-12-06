@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
+from app.backend import OpenShellBackend, get_control_backend_mode
 from app.squid_service import reconfigure_squid
 from app.temp_whitelist import (
     get_temp_domains_info,
@@ -93,7 +94,16 @@ def add_domain(body: AddDomainRequest, request: Request):
     items.append({"domain": domain, "enabled": True})
     write_whitelist_items(items, headers)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    mode = get_control_backend_mode()
+    if mode == "squid":
+        reconfig_ok, reconfig_msg = reconfigure_squid()
+    elif mode == "openshell":
+        reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
+    else:
+        sq_ok, sq_msg = reconfigure_squid()
+        os_ok, os_msg = OpenShellBackend().allow_domain(domain)
+        reconfig_ok = sq_ok and os_ok
+        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     log_control_operation(
         action="whitelist_add",
@@ -130,7 +140,16 @@ def add_temporary_domain(body: AddTempDomainRequest, request: Request):
         write_whitelist_items(items, headers)
 
     temp_record = register_temp_domain(domain, duration, client_ip)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    mode = get_control_backend_mode()
+    if mode == "squid":
+        reconfig_ok, reconfig_msg = reconfigure_squid()
+    elif mode == "openshell":
+        reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
+    else:
+        sq_ok, sq_msg = reconfigure_squid()
+        os_ok, os_msg = OpenShellBackend().allow_domain(domain)
+        reconfig_ok = sq_ok and os_ok
+        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     log_control_operation(
         action="whitelist_temporary_add",
@@ -163,7 +182,16 @@ def delete_domain(domain: str, request: Request):
 
     write_whitelist_items(new_items, headers)
     remove_temp_domain(domain)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    mode = get_control_backend_mode()
+    if mode == "squid":
+        reconfig_ok, reconfig_msg = reconfigure_squid()
+    elif mode == "openshell":
+        reconfig_ok, reconfig_msg = OpenShellBackend().remove_domain(domain)
+    else:
+        sq_ok, sq_msg = reconfigure_squid()
+        os_ok, os_msg = OpenShellBackend().remove_domain(domain)
+        reconfig_ok = sq_ok and os_ok
+        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     log_control_operation(
         action="whitelist_delete",
