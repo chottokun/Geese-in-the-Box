@@ -1,0 +1,11 @@
+# Python データ分析向け検証済みプロファイル
+name: python-data
+description: データ分析・HTTPクライアント向け Python パッケージ事前同梱構成
+dockerfile: docker/Dockerfile.freehand
+default_target: cli
+apt_packages: []
+pip_packages:
+  - numpy
+  - pandas
+  - httpx
+fail_on_vuln: false

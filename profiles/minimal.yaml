@@ -1,0 +1,8 @@
+# FreeHand 最小構成プロファイル (Slim-by-Default)
+name: minimal
+description: GUI 非搭載の最小 CLI サンドボックス構成
+dockerfile: docker/Dockerfile.freehand
+default_target: cli
+apt_packages: []
+pip_packages: []
+fail_on_vuln: false
