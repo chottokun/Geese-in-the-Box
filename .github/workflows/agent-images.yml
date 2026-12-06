@@ -9,6 +9,7 @@ on:
       - 'bin/start-*.sh'
       - 'bin/test-egress.sh'
       - 'bin/lib/**'
+      - 'bin/freehand-otel-bridge.py'
       - 'docker-compose.yml'
       - '.github/workflows/agent-images.yml'
   pull_request:
@@ -19,6 +20,7 @@ on:
       - 'bin/start-*.sh'
       - 'bin/test-egress.sh'
       - 'bin/lib/**'
+      - 'bin/freehand-otel-bridge.py'
       - 'docker-compose.yml'
       - '.github/workflows/agent-images.yml'
   workflow_dispatch:
@@ -35,6 +37,7 @@ on:
           - openclaw-agent
           - dsh-agent
           - hermes-agent
+          - freehand-agent
 
 permissions:
   contents: read
@@ -67,6 +70,9 @@ jobs:
           - name: hermes-agent
             dockerfile: docker/Dockerfile.hermes
             smoke_cmd: /home/sandboxuser/.local/bin/hermes --version
+          - name: freehand-agent
+            dockerfile: docker/Dockerfile.freehand
+            smoke_cmd: freehand --help
 
     steps:
       - name: 実行対象の判定
