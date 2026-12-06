@@ -384,6 +384,7 @@ function initData() {
   loadDashboard();
   loadWhitelist();
   loadOperationAudit();
+  loadTelemetry();
 }
 
 // Killswitch & Header Status
@@ -709,3 +710,77 @@ document.addEventListener("DOMContentLoaded", () => {
   updateStaticLabels();
   checkAuth();
 });
+
+
+// ==========================================================
+// OpenShell / FreeHand 統合テレメトリ読み込み
+// ==========================================================
+async function loadTelemetry() {
+  try {
+    const data = await apiCall("/api/telemetry/summary");
+    if (!data) return;
+
+    const backendEl = document.getElementById("backendText");
+    if (backendEl && data.backend && data.backend.backend) {
+      backendEl.textContent = String(data.backend.backend).toUpperCase();
+    }
+
+    const meter = data.agent_meter || {};
+    const ocsf = (data.security && data.security.openshell_ocsf) || {};
+
+    const turnsEl = document.getElementById("telTotalTurns");
+    const cacheEl = document.getElementById("telCacheRate");
+    const costEl = document.getElementById("telTotalCost");
+    const deniedEl = document.getElementById("telOcsfDenied");
+
+    if (turnsEl) turnsEl.textContent = String(meter.total_turns ?? 0);
+    if (cacheEl) cacheEl.textContent = `${meter.avg_cache_hit_rate_pct ?? 0}%`;
+    if (costEl) {
+      const budgetSuffix = meter.budget_usd > 0 ? ` / $${meter.budget_usd}` : "";
+      costEl.textContent = `$${Number(meter.total_cost_usd ?? 0).toFixed(4)}${budgetSuffix}`;
+      if (meter.budget_exceeded) costEl.style.color = "#f85149";
+    }
+    if (deniedEl) deniedEl.textContent = String(ocsf.denied ?? 0);
+
+    const ocsfTbody = document.getElementById("ocsfDeniedTable");
+    if (ocsfTbody) {
+      const deniedList = ocsf.recent_denied || [];
+      if (deniedList.length === 0) {
+        ocsfTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">OCSF 遮断イベントはありません</td></tr>';
+      } else {
+        ocsfTbody.innerHTML = deniedList.map((ev) => {
+          const destHost = String(ev.destination || "").split(":")[0];
+          return `
+            <tr>
+              <td>${escapeHtml(String(ev.time || "").slice(11, 19))}</td>
+              <td><code>${escapeHtml(ev.binary || "-")}</code></td>
+              <td><code>${escapeHtml(ev.destination || "-")}</code></td>
+              <td>${escapeHtml(ev.reason || "-")}</td>
+              <td>
+                <button class="btn btn-secondary" data-domain="${escapeHtml(destHost)}" data-minutes="15" onclick="handleQuickAllow(this)">15m許可</button>
+              </td>
+            </tr>`;
+        }).join("");
+      }
+    }
+
+    const turnsTbody = document.getElementById("freehandTurnsTable");
+    if (turnsTbody) {
+      const turns = meter.recent_turns || [];
+      if (turns.length === 0) {
+        turnsTbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">FreeHand ターン記録はまだありません</td></tr>';
+      } else {
+        turnsTbody.innerHTML = turns.map((tr) => `
+          <tr>
+            <td>${escapeHtml(tr.session_id || "-")} #${escapeHtml(String(tr.turn ?? "-"))}</td>
+            <td>${escapeHtml(tr.model || "-")}</td>
+            <td>${escapeHtml(String(tr.input_tokens ?? 0))} / ${escapeHtml(String(tr.output_tokens ?? 0))}</td>
+            <td>${escapeHtml(String(tr.cache_hit_rate_pct ?? 0))}%</td>
+            <td>$${Number(tr.cost_usd ?? 0).toFixed(4)} / ${escapeHtml(String(tr.elapsed_sec ?? 0))}s</td>
+          </tr>`).join("");
+      }
+    }
+  } catch (err) {
+    console.error("Failed to load telemetry:", err);
+  }
+}

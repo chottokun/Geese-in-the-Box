@@ -1,0 +1,33 @@
+# NVIDIA OpenShell v0.1.x Gateway 設定テンプレート
+# 配置例: ~/.config/openshell/gateway.toml
+# 検証コマンド: openshell-gateway config preflight --path ~/.config/openshell/gateway.toml
+
+[openshell.gateway]
+name = "geese-openshell"
+# Prometheus メトリクス公開先 (ローカル限定バインドを推奨)
+metrics_bind_address = "127.0.0.1:9090"
+
+# ローカル OCSF JSONL 監査ログ (Control Panel の直接取り込みにも利用可能)
+[openshell.gateway.ocsf_log]
+path = "/var/log/openshell/gateway-ocsf.jsonl"
+
+# OpenTelemetry (OTLP) 共通コレクタ設定
+# 外部監視基盤 (Grafana / OTel Collector 等) へ送信する際のデフォルト先
+[openshell.gateway.otlp]
+endpoint = "http://127.0.0.1:4317"
+service_name = "geese-openshell-gateway"
+
+# OCSF セキュリティイベント (ポリシー遮断・プロセス起動等) の OTLP ログ出力
+[openshell.gateway.otlp.ocsf]
+enabled = true
+
+# Gateway メトリクスの OTLP プッシュ
+[openshell.gateway.otlp.metrics]
+enabled = true
+
+# Agent Trace Relay: サンドボックス内からの OTel スパンを Supervisor 経由で安全に中継
+# サンドボックス側へ外部通信ルールやコレクタ認証情報を一切渡さずに送信可能
+[openshell.gateway.otlp.agent]
+enabled = true
+endpoint = "http://127.0.0.1:4318"
+protocol = "http/protobuf"

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import storage
 from app.audit import log_control_operation
-from app.squid_service import reconfigure_squid
+from app.backend import get_control_backend
 
 DATA_DIR = os.getenv("DATA_DIR", "/app/data")
 TEMP_WHITELIST_FILE = os.path.join(DATA_DIR, ".temp_whitelist.json")
@@ -34,7 +34,7 @@ def remove_temp_domain(domain: str) -> None:
 
 
 def check_and_expire_temp_domains(reconfigure: bool = True) -> list[str]:
-    """期限切れドメインを検出し、whitelist.txt から削除して Squid を再読み込み"""
+    """期限切れドメインを検出し、whitelist.txt およびアクティブ制御バックエンドから自動削除する"""
     now = datetime.now(timezone.utc)
     data = storage.load_temp_data(TEMP_WHITELIST_FILE)
     expired_domains = []
@@ -77,16 +77,18 @@ def check_and_expire_temp_domains(reconfigure: bool = True) -> list[str]:
         except Exception as e:
             print(f"Error removing expired temp domains from whitelist: {e}")
 
-    # Squid 再設定とログ記録
-    reconfig_msg = "スキップ"
-    if reconfigure:
-        _ok, reconfig_msg = reconfigure_squid()
-
+    # アクティブな制御バックエンド (Squid / OpenShell / Hybrid) へ失効反映とログ記録
+    backend = get_control_backend()
     for exp_dom in expired_domains:
+        reconfig_msg = "スキップ"
+        if reconfigure:
+            res = backend.revoke_domain(exp_dom)
+            reconfig_msg = f"{res.backend}: {res.message}"
+
         log_control_operation(
             action="whitelist_temporary_expired",
             details=f"一時許可期限切れにより自動削除: {exp_dom} ({reconfig_msg})",
-            client_ip="system"
+            client_ip="system",
         )
 
     return expired_domains

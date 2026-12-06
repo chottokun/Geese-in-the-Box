@@ -35,6 +35,7 @@ The core concept of this infrastructure is the **Defense in Depth** model.
 - **OpenCode** (Open-source / Terminal & GUI support)
 - **OpenClaw 2.0** (Latest autonomous agent / Terminal & GUI support)
 - **DeepSeek Harness (dsh)** (Plugin-based agent harness / Terminal & GUI support)
+- **FreeHand** (Microsoft minimal agent harness / CLI, noVNC GUI, and experimental NVIDIA OpenShell policy & OTLP observability support)
 - **Hermes Agent** (Self-improving agent by Nous Research / Terminal & GUI support)
 
 ---
@@ -87,6 +88,7 @@ make session
   - Terminal: `make run-dsh`
   - GUI (Browser Virtual Desktop): `make run-dsh-gui` (port: 6083)
   - Upgrade: `make upgrade-dsh`
+- **FreeHand** (Microsoft minimal agent harness / CLI, noVNC GUI, and experimental NVIDIA OpenShell policy & OTLP observability support)
 - **Hermes Agent**:
   - Build: `make build-hermes`
   - Terminal: `make run-hermes`

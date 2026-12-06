@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
-from app.squid_service import reconfigure_squid
+from app.backend import get_control_backend
 
 router = APIRouter(prefix="/api/killswitch", tags=["killswitch"])
 
@@ -32,10 +32,12 @@ def get_killswitch_status():
         mtime = os.path.getmtime(target_file)
         last_updated = datetime.fromtimestamp(mtime, tz=JST).isoformat()
 
+    backend = get_control_backend()
     return {
         "status": status,
         "is_blocked": blocked,
-        "last_updated": last_updated
+        "backend": backend.name,
+        "last_updated": last_updated,
     }
 
 
@@ -47,14 +49,14 @@ def block_all(request: Request):
     storage.create_killswitch_backup(WHITELIST_FILE, BACKUP_FILE)
     storage.apply_block_all(WHITELIST_FILE)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    result = get_control_backend().apply_block_all()
 
     log_control_operation(
         action="killswitch_block",
-        details=f"緊急キルスイッチ発動 (全通信遮断): {reconfig_msg}",
+        details=f"緊急キルスイッチ発動 (全通信遮断 / {result.backend}): {result.message}",
         client_ip=client_ip,
         previous_state="blocked" if already_blocked else "online",
-        new_state="blocked"
+        new_state="blocked",
     )
 
     return {
@@ -62,7 +64,8 @@ def block_all(request: Request):
         "message": "blocked_all",
         "message_ja": "全通信を緊急遮断しました (ALL BLOCKED)",
         "message_en": "Emergency block applied to all network traffic (ALL BLOCKED)",
-        "squid_reloaded": reconfig_ok
+        "backend": result.backend,
+        "squid_reloaded": result.ok,
     }
 
 
@@ -73,14 +76,14 @@ def unblock_all(request: Request):
 
     storage.apply_unblock_all(WHITELIST_FILE, BACKUP_FILE)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    result = get_control_backend().apply_unblock_all()
 
     log_control_operation(
         action="killswitch_unblock",
-        details=f"通信遮断解除 (NORMAL): {reconfig_msg}",
+        details=f"通信遮断解除 (NORMAL / {result.backend}): {result.message}",
         client_ip=client_ip,
         previous_state="blocked" if was_blocked else "online",
-        new_state="online"
+        new_state="online",
     )
 
     return {
@@ -88,5 +91,6 @@ def unblock_all(request: Request):
         "message": "unblocked_all",
         "message_ja": "通信遮断を解除しました (ONLINE)",
         "message_en": "Traffic unblocked and resumed normal operation (ONLINE)",
-        "squid_reloaded": reconfig_ok
+        "backend": result.backend,
+        "squid_reloaded": result.ok,
     }

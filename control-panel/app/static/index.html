@@ -15,10 +15,12 @@
           <a class="nav-ext-link" id="navReport" href="/report/" target="_blank">📊 監査レポート</a>
           <a class="nav-ext-link" id="navVnc" href="/vnc.html" target="_blank">🖥️ noVNC 操作</a>
           <a class="nav-ext-link" id="dozzleLink" href="#" target="_blank"><span id="navDozzle">📜 Dozzle ログ</span></a>
+          <a class="nav-ext-link" id="navMetrics" href="/control/metrics" target="_blank">📈 Prometheus /metrics</a>
         </div>
       </div>
       <div class="header-status">
         <button id="langToggleBtn" class="btn btn-secondary" onclick="toggleLanguage()">🌐 English</button>
+        <div id="backendBadge" class="badge" style="background:#21262d; color:#58a6ff; border:1px solid #30363d;">⚙️ <span id="backendText">SQUID</span></div>
         <div id="statusBadge" class="badge badge-online">
           <span id="statusDot">🟢</span> <span id="statusText">ONLINE</span>
         </div>
@@ -38,6 +40,7 @@
     <nav class="nav-tabs">
       <button id="tabBtnDashboard" class="tab-btn active" onclick="switchTab('dashboard')">📊 監査ダッシュボード</button>
       <button id="tabBtnNetwork" class="tab-btn" onclick="switchTab('network')">🔒 通信制御 (キルスイッチ・WL)</button>
+      <button id="tabBtnTelemetry" class="tab-btn" onclick="switchTab('telemetry')">📡 テレメトリ (OpenShell / FreeHand)</button>
       <button id="tabBtnAudit" class="tab-btn" onclick="switchTab('audit')">📋 操作ログ</button>
     </nav>
 
@@ -159,6 +162,76 @@
               <tr><td colspan="3" style="text-align:center; color:var(--text-secondary);" class="loadingText">読み込み中...</td></tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 2.5: OpenShell / FreeHand 統合テレメトリ -->
+    <section id="tab-telemetry" class="tab-content">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="lbl">総ターン数 (FreeHand)</div>
+          <div class="val" id="telTotalTurns">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">平均キャッシュヒット率</div>
+          <div class="val" style="color:#58a6ff;" id="telCacheRate">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">累計コスト (USD)</div>
+          <div class="val" style="color:#3fb950;" id="telTotalCost">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl">OpenShell OCSF 遮断数</div>
+          <div class="val" style="color:#f85149;" id="telOcsfDenied">-</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>🛡️ OpenShell OCSF ポリシー遮断 (DENIED)</span>
+            <button class="btn btn-secondary" onclick="loadTelemetry()"><span class="btnRefreshText">🔄 更新</span></button>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>時刻</th>
+                  <th>バイナリ</th>
+                  <th>宛先</th>
+                  <th>理由</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="ocsfDeniedTable">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">データなし</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>⏱️ FreeHand ターンメーター (直近)</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>セッション / ターン</th>
+                  <th>モデル</th>
+                  <th>入力 / 出力</th>
+                  <th>キャッシュ率</th>
+                  <th>コスト / 秒</th>
+                </tr>
+              </thead>
+              <tbody id="freehandTurnsTable">
+                <tr><td colspan="5" style="text-align:center; color:var(--text-secondary);">データなし</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     </section>

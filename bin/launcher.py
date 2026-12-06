@@ -76,6 +76,14 @@ def build_command(action: str, use_gpu: bool = False, keep_container: bool = Fal
         cmd_args.append("run-hermes")
     elif action == "run_hermes_gui":
         cmd_args.append("run-hermes-gui")
+    elif action == "run_freehand_cli":
+        cmd_args.append("run-freehand")
+    elif action == "run_freehand_gui":
+        cmd_args.append("run-freehand-gui")
+    elif action == "openshell_freehand_cli":
+        cmd_args.append("openshell-run-freehand")
+    elif action == "openshell_freehand_gui":
+        cmd_args.append("openshell-run-freehand-gui")
     elif action == "control":
         cmd_args.append("control")
     elif action == "report":
@@ -115,6 +123,10 @@ def main():
         questionary.Choice("🚀 DeepSeek Harness (dsh) (GUI)", value="run_dsh_gui"),
         questionary.Choice("🚀 Hermes (ターミナル)", value="run_hermes_cli"),
         questionary.Choice("🚀 Hermes (GUI)", value="run_hermes_gui"),
+        questionary.Choice("🚀 FreeHand (ターミナル / Docker+Squid)", value="run_freehand_cli"),
+        questionary.Choice("🚀 FreeHand (GUI / Docker+Squid)", value="run_freehand_gui"),
+        questionary.Choice("🛡️  FreeHand (ターミナル / NVIDIA OpenShell)", value="openshell_freehand_cli"),
+        questionary.Choice("🛡️  FreeHand (GUI / NVIDIA OpenShell)", value="openshell_freehand_gui"),
         questionary.Separator(),
         questionary.Choice("🎛️  統合コントロールパネルの起動", value="control"),
         questionary.Choice("📊 監査レポート生成・表示", value="report"),

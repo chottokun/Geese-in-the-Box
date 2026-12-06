@@ -50,6 +50,20 @@ def test_build_command_hermes_cli():
     env, cmd = launcher.build_command("run_hermes_cli")
     assert cmd == ["make", "run-hermes"]
 
+def test_build_command_freehand_cli():
+    env, cmd = launcher.build_command("run_freehand_cli")
+    assert cmd == ["make", "run-freehand"]
+
+def test_build_command_freehand_gui():
+    env, cmd = launcher.build_command("run_freehand_gui")
+    assert cmd == ["make", "run-freehand-gui"]
+
+def test_build_command_openshell_freehand():
+    env, cmd = launcher.build_command("openshell_freehand_cli")
+    assert cmd == ["make", "openshell-run-freehand"]
+    env_g, cmd_g = launcher.build_command("openshell_freehand_gui")
+    assert cmd_g == ["make", "openshell-run-freehand-gui"]
+
 def test_build_command_with_gpu():
     env, cmd = launcher.build_command("run_goose_cli", use_gpu=True)
     assert env.get("USE_GPU") == "1"

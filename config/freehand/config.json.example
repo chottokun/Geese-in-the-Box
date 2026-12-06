@@ -1,0 +1,6 @@
+{
+  "shell_environment_policy": {
+    "ignore_default_excludes": false
+  },
+  "model_catalog_url": null
+}

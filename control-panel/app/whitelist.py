@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
-from app.squid_service import reconfigure_squid
+from app.backend import get_control_backend
 from app.temp_whitelist import (
     get_temp_domains_info,
     register_temp_domain,
@@ -21,7 +21,7 @@ def validate_domain_format(domain: str) -> None:
     if not domain or not DOMAIN_REGEX.match(domain) or "\n" in domain or "\r" in domain:
         raise HTTPException(
             status_code=400,
-            detail="invalid_domain_format"
+            detail="invalid_domain_format",
         )
 
 
@@ -93,12 +93,12 @@ def add_domain(body: AddDomainRequest, request: Request):
     items.append({"domain": domain, "enabled": True})
     write_whitelist_items(items, headers)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    res = get_control_backend().allow_domain(domain, temporary=False)
 
     log_control_operation(
         action="whitelist_add",
-        details=f"ドメイン恒久追加: {domain} ({reconfig_msg})",
-        client_ip=client_ip
+        details=f"ドメイン恒久追加 ({res.backend}): {domain} ({res.message})",
+        client_ip=client_ip,
     )
 
     return {
@@ -107,7 +107,8 @@ def add_domain(body: AddDomainRequest, request: Request):
         "message": "domain_added",
         "message_ja": f"ドメイン '{domain}' を追加しました。",
         "message_en": f"Domain '{domain}' added.",
-        "squid_reloaded": reconfig_ok
+        "backend": res.backend,
+        "squid_reloaded": res.ok,
     }
 
 
@@ -130,12 +131,12 @@ def add_temporary_domain(body: AddTempDomainRequest, request: Request):
         write_whitelist_items(items, headers)
 
     temp_record = register_temp_domain(domain, duration, client_ip)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    res = get_control_backend().allow_domain(domain, temporary=True)
 
     log_control_operation(
         action="whitelist_temporary_add",
-        details=f"ドメイン一時許可 ({duration}分間): {domain} ({reconfig_msg})",
-        client_ip=client_ip
+        details=f"ドメイン一時許可 ({duration}分間 / {res.backend}): {domain} ({res.message})",
+        client_ip=client_ip,
     )
 
     return {
@@ -145,8 +146,9 @@ def add_temporary_domain(body: AddTempDomainRequest, request: Request):
         "message": "temp_domain_added",
         "message_ja": f"ドメイン '{domain}' を {duration} 分間一時許可しました。",
         "message_en": f"Temporarily whitelisted '{domain}' for {duration} minutes.",
-        "squid_reloaded": reconfig_ok,
-        "temporary_info": temp_record
+        "backend": res.backend,
+        "squid_reloaded": res.ok,
+        "temporary_info": temp_record,
     }
 
 
@@ -163,12 +165,12 @@ def delete_domain(domain: str, request: Request):
 
     write_whitelist_items(new_items, headers)
     remove_temp_domain(domain)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    res = get_control_backend().revoke_domain(domain)
 
     log_control_operation(
         action="whitelist_delete",
-        details=f"ドメイン削除: {domain} ({reconfig_msg})",
-        client_ip=client_ip
+        details=f"ドメイン削除 ({res.backend}): {domain} ({res.message})",
+        client_ip=client_ip,
     )
 
     return {
@@ -177,7 +179,8 @@ def delete_domain(domain: str, request: Request):
         "message": "domain_deleted",
         "message_ja": f"ドメイン '{domain}' を削除しました。",
         "message_en": f"Domain '{domain}' deleted.",
-        "squid_reloaded": reconfig_ok
+        "backend": res.backend,
+        "squid_reloaded": res.ok,
     }
 
 
@@ -198,13 +201,14 @@ def toggle_domain(domain: str, body: ToggleDomainRequest, request: Request):
         raise HTTPException(status_code=404, detail=f"domain_not_found:{domain}")
 
     write_whitelist_items(items, headers)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    backend = get_control_backend()
+    res = backend.allow_domain(domain) if body.enabled else backend.revoke_domain(domain)
 
     state_str = "有効化" if body.enabled else "無効化"
     log_control_operation(
         action="whitelist_toggle",
-        details=f"ドメイン{state_str}: {domain} ({reconfig_msg})",
-        client_ip=client_ip
+        details=f"ドメイン{state_str} ({res.backend}): {domain} ({res.message})",
+        client_ip=client_ip,
     )
 
     msg_key = "domain_enabled" if body.enabled else "domain_disabled"
@@ -218,28 +222,30 @@ def toggle_domain(domain: str, body: ToggleDomainRequest, request: Request):
         "message": msg_key,
         "message_ja": msg_ja,
         "message_en": msg_en,
-        "squid_reloaded": reconfig_ok
+        "backend": res.backend,
+        "squid_reloaded": res.ok,
     }
 
 
 @router.post("/reload", dependencies=[Depends(get_current_user)])
 def reload_squid_config(request: Request):
     client_ip = request.client.host if request.client else "unknown"
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    res = get_control_backend().reload()
 
     log_control_operation(
         action="whitelist_reload",
-        details=f"Squid 手動設定再読み込み: {reconfig_msg}",
-        client_ip=client_ip
+        details=f"手動設定再読み込み ({res.backend}): {res.message}",
+        client_ip=client_ip,
     )
 
-    msg_ja = "Squid 設定を再読み込みしました。" if reconfig_ok else "Squid 設定の再読み込みに失敗しました。"
-    msg_en = "Squid configuration reloaded successfully." if reconfig_ok else "Failed to reload Squid configuration."
+    msg_ja = "設定を再読み込みしました。" if res.ok else "設定の再読み込みに失敗しました。"
+    msg_en = "Configuration reloaded successfully." if res.ok else "Failed to reload configuration."
 
     return {
-        "status": "ok" if reconfig_ok else "error",
-        "message": reconfig_msg,
+        "status": "ok" if res.ok else "error",
+        "message": res.message,
         "message_ja": msg_ja,
         "message_en": msg_en,
-        "squid_reloaded": reconfig_ok
+        "backend": res.backend,
+        "squid_reloaded": res.ok,
     }

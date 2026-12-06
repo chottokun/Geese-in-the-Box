@@ -1,0 +1,75 @@
+# NVIDIA OpenShell v0.1.x 宣言的サンドボックスポリシー (FreeHand 厳格モード)
+# 原則: デフォルト拒否 (default-deny) / クレデンシャルは Provider 境界注入 / ネイティブエンドポイント通信
+version: 1
+
+sandbox:
+  name: freehand-strict
+  description: "FreeHand 向け最小権限ポリシー (LLM API のみ許可、ローカルファイルは /workspace と専用 FREEHAND_HOME に限定)"
+
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /sbin
+    - /etc/ssl/certs
+    - /etc/ca-certificates
+    - /etc/resolv.conf
+    - /opt/freehand-venv
+  read_write:
+    - /workspace
+    - /home/sandboxuser/.freehand
+    - /tmp
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandboxuser
+  run_as_group: sandboxuser
+
+# ネットワークポリシー: 明示的に記載した宛先・バイナリ・HTTP メソッド以外はすべて拒否
+# 注意: OpenShell v0.1.x では旧 inference.local ルートが廃止されたため、
+#       `openshell sandbox provider attach` で各プロバイダのネイティブエンドポイントへ境界注入する。
+network_policies:
+  openai_api:
+    name: openai_api
+    endpoints:
+      - host: api.openai.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: POST
+              path: /v1/responses
+          - allow:
+              method: POST
+              path: /v1/chat/completions
+          - allow:
+              method: GET
+              path: /v1/models
+    binaries:
+      - path: /opt/freehand-venv/bin/python
+      - path: /opt/freehand-venv/bin/python3
+      - path: /opt/freehand-venv/bin/freehand
+
+  anthropic_api:
+    name: anthropic_api
+    endpoints:
+      - host: api.anthropic.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: POST
+              path: /v1/messages
+    binaries:
+      - path: /opt/freehand-venv/bin/python
+      - path: /opt/freehand-venv/bin/python3
+      - path: /opt/freehand-venv/bin/freehand

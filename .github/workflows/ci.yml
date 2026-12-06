@@ -11,6 +11,7 @@ on:
       - 'bin/**'
       - 'control-panel/**'
       - 'docker/**'
+      - 'openshell/**'
       - 'tests/**'
       - 'Makefile'
       - 'docker-compose*.yml'
@@ -27,6 +28,7 @@ on:
       - 'bin/**'
       - 'control-panel/**'
       - 'docker/**'
+      - 'openshell/**'
       - 'tests/**'
       - 'Makefile'
       - 'docker-compose*.yml'
@@ -69,10 +71,15 @@ jobs:
       - name: 3. シェルスクリプトの静的解析 (ShellCheck または bash -n)
         run: |
           if command -v shellcheck >/dev/null 2>&1; then
-            shellcheck -e SC1091 bin/*.sh bin/lib/*.sh
+            shellcheck -e SC1091 bin/*.sh bin/lib/*.sh openshell/*.sh
           else
-            bash -n bin/*.sh bin/lib/*.sh
+            bash -n bin/*.sh bin/lib/*.sh openshell/*.sh
           fi
+
+      - name: 3b. OpenShell ポリシー YAML の静的セキュリティ検証
+        run: |
+          pip install pyyaml
+          python3 openshell/validate-policy.py
 
       - name: 4. Nginx 設定ファイルの構文検証
         run: |

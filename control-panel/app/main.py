@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.audit import router as audit_router
 from app.auth import router as auth_router
 from app.killswitch import router as killswitch_router
+from app.telemetry import router as telemetry_router
 from app.temp_whitelist import (
     check_and_expire_temp_domains,
     temp_whitelist_watcher_loop,
@@ -34,12 +35,14 @@ async def lifespan(app: FastAPI):
     except asyncio.CancelledError:
         pass
 
+
 app = FastAPI(
     title="Geese-in-the-Box Control Panel API",
-    description="監査ダッシュボード + キルスイッチ + 通信制御 統合 API",
-    version="2.1.0",
-    lifespan=lifespan
+    description="監査ダッシュボード + OpenShell/FreeHand テレメトリ + キルスイッチ + 通信制御 統合 API",
+    version="3.0.0",
+    lifespan=lifespan,
 )
+
 
 # Global exception handler
 @app.exception_handler(Exception)
@@ -51,9 +54,10 @@ async def global_exception_handler(request: Request, exc: Exception):
             "status": "error",
             "detail": "Internal Server Error",
             "message_ja": "サーバー内部エラーが発生しました。",
-            "message_en": "An internal server error occurred."
-        }
+            "message_en": "An internal server error occurred.",
+        },
     )
+
 
 # Security headers middleware
 @app.middleware("http")
@@ -65,11 +69,13 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
 
+
 # Include API Routers
 app.include_router(auth_router)
 app.include_router(killswitch_router)
 app.include_router(whitelist_router)
 app.include_router(audit_router)
+app.include_router(telemetry_router)
 
 # Mount static files directory
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -77,9 +83,11 @@ os.makedirs(STATIC_DIR, exist_ok=True)
 
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
+
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "service": "control-panel"}
+    return {"status": "ok", "service": "control-panel", "version": "3.0.0"}
+
 
 # Catch-all route to serve SPA index.html
 @app.get("/{full_path:path}")
@@ -96,5 +104,5 @@ def serve_spa(full_path: str):
 
     return JSONResponse(
         status_code=404,
-        content={"detail": "Control Panel UI index.html not found"}
+        content={"detail": "Control Panel UI index.html not found"},
     )

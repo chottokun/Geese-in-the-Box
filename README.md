@@ -37,6 +37,7 @@ Geese-in-the-Box は、これらのリスクをある程度解決し、エージ
 - **OpenClaw 2.0** (最新自律エージェント / ターミナル・GUI対応)
 - **DeepSeek Harness (dsh)** (プラグイン型エージェントハーネス / ターミナル・GUI対応)
 - **Hermes Agent** (Nous Research製 自己改善型エージェント / ターミナル・GUI対応)
+- **FreeHand** (Microsoft製 最小構成エージェントハーネス / ターミナル・GUI・NVIDIA OpenShell 実験対応)
 
 ---
 
@@ -170,6 +171,7 @@ GUI エージェントの動作を視覚的に確認・介入できるブラウ�
 
 - 📖 **[Geese-in-the-Box LLM-Wiki インデックス (docs/README.md)](docs/README.md)**
 - [多層防御モデル (Architecture)](docs/architecture/isolation_model.md)
+- [FreeHand 対応・NVIDIA OpenShell 移行・統合可観測性設計 (Architecture)](docs/architecture/openshell_freehand_design.md)
 - [コントロールパネルの仕組み (Infrastructure)](docs/infrastructure/control_panel.md)
 - [エージェント比較と並行運用 (Domain)](docs/domain/agents_comparison.md)
 

@@ -1,4 +1,4 @@
-.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
+.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes build-freehand build-freehand-verified run-freehand run-freehand-gui upgrade-freehand openshell-validate openshell-run-freehand openshell-run-freehand-gui upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
 
 
 # ==========================================
@@ -73,6 +73,14 @@ help:
 	@echo "   make run-hermes      : Hermes 対話セッションの起動 (ターミナル)"
 	@echo "   make run-hermes-gui  : Hermes GUI デスクトップ環境の起動 (http://localhost:6084/vnc.html)"
 	@echo "   make upgrade-hermes  : Hermes のアップグレード"
+	@echo ""
+	@echo " [FreeHand / OpenShell 操作]"
+	@echo "   make build-freehand          : FreeHand コンテナのビルド"
+	@echo "   make build-freehand-verified : FreeHand の検証・SBOM付きビルド"
+	@echo "   make run-freehand            : FreeHand 対話セッション起動 (Docker+Squid)"
+	@echo "   make run-freehand-gui        : FreeHand GUI 起動 (http://localhost:6085/vnc.html)"
+	@echo "   make openshell-validate      : OpenShell ポリシー YAML の静的セキュリティ検証"
+	@echo "   make openshell-run-freehand  : OpenShell 経由で FreeHand 起動 (シークレット境界隔離)"
 	@echo ""
 	@echo " [一括アップグレード・更新確認・イメージ取得]"
 	@echo "   make check-updates   : 各エージェントの上流最新バージョンを確認"
@@ -237,8 +245,46 @@ run-hermes-gui: up-proxy
 upgrade-hermes:
 	$(DOCKER_COMPOSE) --profile hermes build --no-cache hermes
 
+
+# FreeHand コンテナのビルド
+build-freehand:
+	$(DOCKER_COMPOSE) --profile freehand build freehand
+
+# FreeHand ビルド時セキュリティ検証・SBOM付きビルド
+build-freehand-verified:
+	./bin/build-verified-image.sh freehand
+
+# FreeHand 対話セッションの起動 (CLI モード)
+run-freehand: up-proxy
+	$(DOCKER_COMPOSE) --profile freehand run $(RM_FLAG) freehand freehand
+
+# FreeHand GUI デスクトップ環境の起動 (Xfce4 + noVNC: http://localhost:6085/vnc.html)
+run-freehand-gui: up-proxy
+	@echo "=========================================================="
+	@echo " FreeHand GUI デスクトップ環境を起動しています..."
+	@echo " 起動後、ブラウザで以下を開いてください:"
+	@echo " 👉 http://localhost:6085/vnc.html"
+	@echo "=========================================================="
+	$(DOCKER_COMPOSE) --profile freehand run $(RM_FLAG) --name freehand-agent freehand /bin/start-freehand-desktop.sh
+
+# FreeHand のアップグレード
+upgrade-freehand:
+	$(DOCKER_COMPOSE) --profile freehand build --no-cache freehand
+
+# OpenShell ポリシー静的セキュリティ検証
+openshell-validate:
+	uv run --with pyyaml python openshell/validate-policy.py
+
+# OpenShell 経由で FreeHand を起動 (CLI)
+openshell-run-freehand:
+	./openshell/run-freehand.sh
+
+# OpenShell 経由で FreeHand を起動 (noVNC GUI)
+openshell-run-freehand-gui:
+	GUI=1 ./openshell/run-freehand.sh
+
 # 全エージェントイメージの一括アップグレード
-upgrade-all: upgrade-goose upgrade-opencode upgrade-openclaw upgrade-dsh upgrade-hermes
+upgrade-all: upgrade-goose upgrade-opencode upgrade-openclaw upgrade-dsh upgrade-hermes upgrade-freehand
 
 # エージェント上流バージョンの確認
 check-updates:

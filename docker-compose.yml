@@ -38,6 +38,7 @@ services:
       - "${HOST_BIND:-127.0.0.1}:${OPENCLAW_NOVNC_PORT:-6082}:6082" # OpenClaw noVNC
       - "${HOST_BIND:-127.0.0.1}:${DSH_NOVNC_PORT:-6083}:6083" # DSH noVNC
       - "${HOST_BIND:-127.0.0.1}:${HERMES_NOVNC_PORT:-6084}:6084" # Hermes noVNC
+      - "${HOST_BIND:-127.0.0.1}:${FREEHAND_NOVNC_PORT:-6085}:6085" # FreeHand noVNC
       - "${HOST_BIND:-127.0.0.1}:${OPENCLAW_GATEWAY_PORT:-18789}:18789" # OpenClaw Control UI
       - "${HOST_BIND:-127.0.0.1}:${GOOSE_SERVE_PORT:-3284}:3284" # Goose ACP サーバー用
     volumes:
@@ -389,6 +390,62 @@ services:
     depends_on:
       egress-proxy:
         condition: service_healthy
+
+  # ------------------------------------------------------------
+  # FreeHand Agent Container (隔離作業環境, オプショナル)
+  # ------------------------------------------------------------
+  freehand:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.freehand
+      args:
+        FREEHAND_SPEC: ${FREEHAND_SPEC:-git+https://github.com/microsoft/FreeHand.git}
+        EXTRA_APT_PACKAGES: ${FREEHAND_EXTRA_APT_PACKAGES:-}
+        EXTRA_PIP_PACKAGES: ${FREEHAND_EXTRA_PIP_PACKAGES:-}
+    image: ${IMAGE_PREFIX:-ghcr.io/chottokun/geese-in-the-box/}freehand-agent:${IMAGE_TAG:-latest}
+    container_name: freehand-agent
+    profiles: ["freehand"]
+    stdin_open: true
+    tty: true
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      - HTTP_PROXY=http://egress-proxy:3128
+      - HTTPS_PROXY=http://egress-proxy:3128
+      - http_proxy=http://egress-proxy:3128
+      - https_proxy=http://egress-proxy:3128
+      - NO_PROXY=localhost,127.0.0.1,egress-proxy,control-panel
+      - FREEHAND_HOME=/home/sandboxuser/.freehand
+      - CONTROL_PANEL_URL=http://control-panel:8000
+      - DISPLAY=:1
+      - RESOLUTION=${RESOLUTION:-1280x800x24}
+      - LANG=C.UTF-8
+      - LC_ALL=C.UTF-8
+      - GTK_IM_MODULE=fcitx
+      - QT_IM_MODULE=fcitx
+      - XMODIFIERS=@im=fcitx
+      - TZ=${TZ:-Asia/Tokyo}
+      # --- LLM プロバイダー (より強固なシークレット隔離が必要な場合は OpenShell モードを推奨) ---
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - OPENAI_BASE_URL=${OPENAI_BASE_URL:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+    shm_size: '${SHM_SIZE:-1gb}'
+    command: freehand
+    volumes:
+      - ./workspace:/workspace:rw
+      - freehand-home:/home/sandboxuser/.freehand:rw
+      - ./bin/start-freehand-desktop.sh:/bin/start-freehand-desktop.sh:ro
+      - ./bin/lib/desktop-common.sh:/bin/lib/desktop-common.sh:ro
+    working_dir: /workspace
+    networks:
+      - internal-net
+    depends_on:
+      egress-proxy:
+        condition: service_healthy
+
+volumes:
+  freehand-home:
 
 networks:
   internal-net:

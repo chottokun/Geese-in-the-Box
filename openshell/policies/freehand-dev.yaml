@@ -1,0 +1,123 @@
+# NVIDIA OpenShell v0.1.x 宣言的サンドボックスポリシー (FreeHand 開発モード)
+# 厳格モードに加え、GitHub / PyPI への読み取り専用アクセス (GET のみ) を許可する。
+version: 1
+
+sandbox:
+  name: freehand-dev
+  description: "FreeHand 向け開発ポリシー (LLM API + GitHub/PyPI 読み取り専用)"
+
+filesystem_policy:
+  include_workdir: true
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /sbin
+    - /etc/ssl/certs
+    - /etc/ca-certificates
+    - /etc/resolv.conf
+    - /opt/freehand-venv
+  read_write:
+    - /workspace
+    - /home/sandboxuser/.freehand
+    - /tmp
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandboxuser
+  run_as_group: sandboxuser
+
+network_policies:
+  openai_api:
+    name: openai_api
+    endpoints:
+      - host: api.openai.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: POST
+              path: /v1/responses
+          - allow:
+              method: POST
+              path: /v1/chat/completions
+          - allow:
+              method: GET
+              path: /v1/models
+    binaries:
+      - path: /opt/freehand-venv/bin/python
+      - path: /opt/freehand-venv/bin/python3
+      - path: /opt/freehand-venv/bin/freehand
+
+  anthropic_api:
+    name: anthropic_api
+    endpoints:
+      - host: api.anthropic.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: POST
+              path: /v1/messages
+    binaries:
+      - path: /opt/freehand-venv/bin/python
+      - path: /opt/freehand-venv/bin/python3
+      - path: /opt/freehand-venv/bin/freehand
+
+  github_readonly:
+    name: github_readonly
+    endpoints:
+      - host: api.github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: GET
+              path: /**
+      - host: github.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: GET
+              path: /**
+    binaries:
+      - path: /usr/bin/git
+      - path: /usr/bin/curl
+
+  pypi_readonly:
+    name: pypi_readonly
+    endpoints:
+      - host: pypi.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: GET
+              path: /**
+      - host: files.pythonhosted.org
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        tls: terminate
+        rules:
+          - allow:
+              method: GET
+              path: /**
+    binaries:
+      - path: /usr/local/bin/uv
+      - path: /opt/freehand-venv/bin/python
+      - path: /opt/freehand-venv/bin/python3
