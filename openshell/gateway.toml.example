@@ -1,0 +1,19 @@
+# ==========================================================
+# NVIDIA OpenShell 0.1.x Gateway 設定例 (Schema Version 2)
+# ==========================================================
+# 使い方:
+#   mkdir -p ~/.config/openshell
+#   cp openshell/gateway.toml.example ~/.config/openshell/gateway.toml
+#   openshell-gateway config preflight --path ~/.config/openshell/gateway.toml
+# ==========================================================
+
+[openshell]
+version = 2
+
+[openshell.gateway]
+compute_driver = "docker"
+bind_address = "127.0.0.1:17670"
+
+[openshell.drivers.docker]
+socket_path = "/var/run/docker.sock"
+sandbox_label = "openshell-sandboxes"

@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 from app import storage
 from app.audit import log_control_operation
+from app.backend import OpenShellBackend, get_control_backend_mode
 from app.squid_service import reconfigure_squid
 
 DATA_DIR = os.getenv("DATA_DIR", "/app/data")
@@ -77,10 +78,21 @@ def check_and_expire_temp_domains(reconfigure: bool = True) -> list[str]:
         except Exception as e:
             print(f"Error removing expired temp domains from whitelist: {e}")
 
-    # Squid 再設定とログ記録
+    # Squid / OpenShell 再設定とログ記録
     reconfig_msg = "スキップ"
     if reconfigure:
-        _ok, reconfig_msg = reconfigure_squid()
+        mode = get_control_backend_mode()
+        if mode == "squid":
+            _ok, reconfig_msg = reconfigure_squid()
+        elif mode == "openshell":
+            for exp_dom in expired_domains:
+                _ok, reconfig_msg = OpenShellBackend().remove_domain(exp_dom)
+        else:
+            _ok, sq_msg = reconfigure_squid()
+            os_msg = ""
+            for exp_dom in expired_domains:
+                _ok2, os_msg = OpenShellBackend().remove_domain(exp_dom)
+            reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     for exp_dom in expired_domains:
         log_control_operation(

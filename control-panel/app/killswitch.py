@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
+from app.backend import OpenShellBackend, get_control_backend_mode
 from app.squid_service import reconfigure_squid
 
 router = APIRouter(prefix="/api/killswitch", tags=["killswitch"])
@@ -47,7 +48,16 @@ def block_all(request: Request):
     storage.create_killswitch_backup(WHITELIST_FILE, BACKUP_FILE)
     storage.apply_block_all(WHITELIST_FILE)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    mode = get_control_backend_mode()
+    if mode == "squid":
+        reconfig_ok, reconfig_msg = reconfigure_squid()
+    elif mode == "openshell":
+        reconfig_ok, reconfig_msg = OpenShellBackend().block_all()
+    else:
+        sq_ok, sq_msg = reconfigure_squid()
+        os_ok, os_msg = OpenShellBackend().block_all()
+        reconfig_ok = sq_ok and os_ok
+        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     log_control_operation(
         action="killswitch_block",
@@ -73,7 +83,16 @@ def unblock_all(request: Request):
 
     storage.apply_unblock_all(WHITELIST_FILE, BACKUP_FILE)
 
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    mode = get_control_backend_mode()
+    if mode == "squid":
+        reconfig_ok, reconfig_msg = reconfigure_squid()
+    elif mode == "openshell":
+        reconfig_ok, reconfig_msg = OpenShellBackend().unblock_all()
+    else:
+        sq_ok, sq_msg = reconfigure_squid()
+        os_ok, os_msg = OpenShellBackend().unblock_all()
+        reconfig_ok = sq_ok and os_ok
+        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
 
     log_control_operation(
         action="killswitch_unblock",
