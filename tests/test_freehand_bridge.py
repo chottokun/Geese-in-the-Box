@@ -100,3 +100,29 @@ def test_build_otlp_traces_payload():
     assert attr_map["gen_ai.usage.input_tokens"]["intValue"] == "4000"
     assert attr_map["freehand.usage.cache_hit_rate_pct"]["doubleValue"] == 75.0
     assert attr_map["openshell.sandbox.id"]["stringValue"] == "sb-99"
+
+
+def test_read_new_turns_incremental_and_truncation(tmp_path):
+    bridge = _load_bridge()
+    journal = tmp_path / "journal.jsonl"
+    rec1 = {"session_id": "s-watch", "turn": 1, "model": "gpt-5.2", "usage": {"input_tokens": 500, "output_tokens": 100, "cached_tokens": 250, "cost_usd": 0.01, "elapsed_sec": 1.2}}
+    rec2 = {"session_id": "s-watch", "turn": 2, "model": "gpt-5.2", "usage": {"input_tokens": 600, "output_tokens": 150, "cached_tokens": 300, "cost_usd": 0.015, "elapsed_sec": 1.5}}
+
+    journal.write_text(json.dumps(rec1) + "\n", encoding="utf-8")
+    m1, off1, cnt1 = bridge.read_new_turns(journal, 0, 0, sandbox_id="sb-w")
+    assert len(m1) == 1 and m1[0].turn == 1 and off1 > 0
+
+    # 追記なしなら空リスト
+    m_empty, off_same, cnt_same = bridge.read_new_turns(journal, off1, cnt1, sandbox_id="sb-w")
+    assert m_empty == [] and off_same == off1
+
+    # 2ターン目追記で差分のみ取得
+    with journal.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(rec2) + "\n")
+    m2, off2, cnt2 = bridge.read_new_turns(journal, off1, cnt1, sandbox_id="sb-w")
+    assert len(m2) == 1 and m2[0].turn == 2 and off2 > off1
+
+    # ローテーション/切り詰め時はオフセット0から再読込
+    journal.write_text(json.dumps(rec1) + "\n", encoding="utf-8")
+    m3, off3, cnt3 = bridge.read_new_turns(journal, off2, cnt2, sandbox_id="sb-w")
+    assert len(m3) == 1 and m3[0].turn == 1 and off3 == off1

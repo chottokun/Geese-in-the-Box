@@ -76,6 +76,7 @@ def test_validator_detects_raw_secrets():
 def test_new_shell_scripts_bash_syntax():
     for rel in (
         "openshell/run-freehand.sh",
+        "openshell/verify-e2e.sh",
         "bin/start-freehand-desktop.sh",
         "bin/build-verified-image.sh",
     ):

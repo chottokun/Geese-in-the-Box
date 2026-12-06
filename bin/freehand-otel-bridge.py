@@ -243,6 +243,96 @@ def post_json(url: str, payload: dict[str, Any], headers: dict[str, str] | None 
         return int(resp.status)
 
 
+
+def read_new_turns(
+    path: Path,
+    offset: int,
+    turn_counter: int,
+    sandbox_id: str = "",
+) -> tuple[list[TurnMeter], int, int]:
+    """
+    指定バイトオフセット以降に追記された行のみを読み取り、TurnMeter と更新後のオフセットを返す。
+    ファイルがローテーション／切り詰められた場合はオフセットを 0 にリセットする。
+    """
+    if not path.exists():
+        return [], 0, 0
+
+    file_size = path.stat().st_size
+    if file_size < offset:
+        offset = 0
+        turn_counter = 0
+
+    if file_size == offset:
+        return [], offset, turn_counter
+
+    default_session_id = path.parent.parent.name if path.parent.name == "log" else path.stem
+    meters: list[TurnMeter] = []
+
+    with path.open("rb") as f:
+        f.seek(offset)
+        raw = f.read()
+        new_offset = f.tell()
+
+    for b_line in raw.splitlines():
+        line = b_line.decode("utf-8", errors="replace").strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        turn_counter += 1
+        meter = extract_turn_meter(
+            rec,
+            default_session_id=default_session_id,
+            default_turn=turn_counter,
+            sandbox_id=sandbox_id,
+        )
+        if meter is not None:
+            meters.append(meter)
+
+    return meters, new_offset, turn_counter
+
+
+def dispatch_meters(
+    meters: list[TurnMeter],
+    *,
+    otlp_endpoint: str = "",
+    control_panel_url: str = "",
+    dry_run: bool = False,
+) -> int:
+    if not meters:
+        return 0
+    if dry_run:
+        print(json.dumps([m.to_safe_dict() for m in meters], ensure_ascii=False, indent=2))
+        return 0
+
+    rc = 0
+    if otlp_endpoint:
+        otlp_url = otlp_endpoint.rstrip("/") + "/v1/traces"
+        payload = build_otlp_traces_payload(meters)
+        try:
+            status = post_json(otlp_url, payload)
+            print(f"[OTLP] {len(meters)} 件を {otlp_url} へ送信しました (HTTP {status})")
+        except urllib.error.URLError as exc:
+            print(f"[OTLP] 送信失敗 ({otlp_url}): {exc}", file=sys.stderr)
+            rc = 1
+
+    if control_panel_url:
+        cp_url = control_panel_url.rstrip("/") + "/api/telemetry/freehand"
+        headers = {}
+        token = os.getenv("TELEMETRY_INGEST_TOKEN", "")
+        if token:
+            headers["X-Telemetry-Token"] = token
+        try:
+            status = post_json(cp_url, {"turns": [m.to_safe_dict() for m in meters]}, headers=headers)
+            print(f"[ControlPanel] {len(meters)} 件を {cp_url} へ送信しました (HTTP {status})")
+        except urllib.error.URLError as exc:
+            print(f"[ControlPanel] 送信失敗 ({cp_url}): {exc}", file=sys.stderr)
+            rc = 1
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="FreeHand ログを OTLP / Control Panel へ安全に転送します。")
     parser.add_argument("--journal", required=True, help="FreeHand の journal.jsonl パス")
@@ -258,7 +348,29 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--sandbox-id", default=os.getenv("OPENSHELL_SANDBOX_ID", ""), help="OpenShell サンドボックス ID")
     parser.add_argument("--dry-run", action="store_true", help="送信せず抽出結果の JSON を標準出力へ出す")
+    parser.add_argument("--watch", action="store_true", help="journal.jsonl の追記を監視してリアルタイム送信する")
+    parser.add_argument("--interval", type=float, default=2.0, help="--watch 時のポーリング間隔 (秒)")
     args = parser.parse_args(argv)
+
+    if args.watch:
+        offset = 0
+        turn_counter = 0
+        journal_path = Path(args.journal)
+        try:
+            while True:
+                new_meters, offset, turn_counter = read_new_turns(
+                    journal_path, offset, turn_counter, sandbox_id=args.sandbox_id
+                )
+                if new_meters:
+                    dispatch_meters(
+                        new_meters,
+                        otlp_endpoint=args.otlp_endpoint,
+                        control_panel_url=args.control_panel_url,
+                        dry_run=args.dry_run,
+                    )
+                time.sleep(max(0.2, args.interval))
+        except KeyboardInterrupt:
+            return 0
 
     meters = parse_journal_file(Path(args.journal), sandbox_id=args.sandbox_id)
     if not meters:

@@ -1,4 +1,4 @@
-.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes build-freehand build-freehand-verified run-freehand run-freehand-gui upgrade-freehand openshell-validate openshell-run-freehand openshell-run-freehand-gui upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
+.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes build-freehand build-freehand-verified run-freehand run-freehand-gui upgrade-freehand openshell-validate openshell-run-freehand openshell-run-freehand-gui openshell-verify-e2e audit-workspace upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
 
 
 # ==========================================
@@ -282,6 +282,14 @@ openshell-run-freehand:
 # OpenShell 経由で FreeHand を起動 (noVNC GUI)
 openshell-run-freehand-gui:
 	GUI=1 ./openshell/run-freehand.sh
+
+# OpenShell 実機 E2E 検証
+openshell-verify-e2e:
+	./openshell/verify-e2e.sh
+
+# セッション後のワークスペース安全監査 (.git/hooks, .git/config, シークレット漏洩)
+audit-workspace:
+	uv run python bin/audit-workspace.py workspace
 
 # 全エージェントイメージの一括アップグレード
 upgrade-all: upgrade-goose upgrade-opencode upgrade-openclaw upgrade-dsh upgrade-hermes upgrade-freehand
