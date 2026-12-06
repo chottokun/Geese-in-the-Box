@@ -35,6 +35,7 @@ on:
           - openclaw-agent
           - dsh-agent
           - hermes-agent
+          - freehand-agent
 
 permissions:
   contents: read
@@ -67,6 +68,10 @@ jobs:
           - name: hermes-agent
             dockerfile: docker/Dockerfile.hermes
             smoke_cmd: /home/sandboxuser/.local/bin/hermes --version
+          - name: freehand-agent
+            dockerfile: docker/Dockerfile.freehand
+            target: cli
+            smoke_cmd: freehand --help
 
     steps:
       - name: 実行対象の判定
@@ -116,6 +121,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           load: true
           tags: ${{ steps.meta.outputs.image }}:ci-test
           cache-from: type=gha,scope=${{ matrix.name }}
@@ -132,6 +138,7 @@ jobs:
         with:
           context: .
           file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
           push: true
           tags: |
             ${{ steps.meta.outputs.image }}:latest

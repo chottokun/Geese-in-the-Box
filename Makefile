@@ -1,4 +1,4 @@
-.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
+.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu build-verified audit-workspace
 
 
 # ==========================================
@@ -79,6 +79,10 @@ help:
 	@echo "   make apply-updates   : 更新可能なエージェントバージョンを一括反映"
 	@echo "   make pull            : GHCR からビルド済みエージェントイメージを取得"
 	@echo "   make upgrade-all     : 全エージェントイメージのアップグレード"
+	@echo ""
+	@echo " [v2 検証済みビルド・監査]"
+	@echo "   make build-verified  : プロファイル指定の検証済み FreeHand イメージビルド (PROFILE=minimal TARGET=cli)"
+	@echo "   make audit-workspace : ワークスペース事後監査の実行"
 	@echo "=========================================================="
 
 # コンテナイメージのビルド
@@ -376,3 +380,19 @@ export-workspace:
 # クリーンアップ
 clean:
 	git clean -fdX workspace/
+
+# ==========================================
+# v2 検証済みビルド・ワークスペース事後監査
+# ==========================================
+
+PROFILE ?= minimal
+TARGET ?= cli
+DRY_RUN ?= 0
+
+# プロファイル検証済みイメージのビルド
+build-verified:
+	@./bin/build-verified-image.sh --profile "$(PROFILE)" --target "$(TARGET)" $(if $(filter 1 true TRUE,$(DRY_RUN)),--dry-run,)
+
+# ワークスペースの事後監査 (Git hook / config / シークレット漏洩検査)
+audit-workspace:
+	uv run python bin/audit-workspace.py $(or $(WORKSPACE_DIR),workspace)
