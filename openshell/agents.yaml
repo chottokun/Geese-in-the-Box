@@ -36,6 +36,7 @@ agents:
       - 18789
     binaries:
       - /usr/local/bin/openclaw
+      - /usr/local/bin/node
       - /usr/bin/node
     read_write:
       - /home/sandboxuser/.openclaw
@@ -48,6 +49,7 @@ agents:
       - 4000
     binaries:
       - /usr/local/bin/dsh
+      - /usr/local/bin/node
       - /usr/bin/node
     read_write:
       - /opt/dsh/profiles
