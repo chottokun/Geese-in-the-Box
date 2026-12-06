@@ -82,6 +82,10 @@ RUN chmod +x /bin/start-freehand-desktop.sh /usr/local/bin/freehand-otel-bridge
 ENV FREEHAND_HOME=/home/sandboxuser/.freehand
 ENV PATH="/opt/freehand-venv/bin:${PATH}"
 
+# OpenShell 単体起動時にも GUI 起動できるよう desktop-common.sh をイメージへ内包
+COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh
+RUN chmod +x /bin/lib/desktop-common.sh
+
 USER sandboxuser
 WORKDIR /workspace
 

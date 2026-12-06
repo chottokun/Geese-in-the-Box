@@ -86,6 +86,10 @@ COPY bin/start-openclaw.sh /bin/start-openclaw.sh
 COPY bin/start-openclaw-desktop.sh /bin/start-openclaw-desktop.sh
 RUN chmod +x /bin/start-openclaw.sh /bin/start-openclaw-desktop.sh
 
+# OpenShell 単体起動時にも GUI 起動できるよう desktop-common.sh をイメージへ内包
+COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh
+RUN chmod +x /bin/lib/desktop-common.sh
+
 USER sandboxuser
 WORKDIR /workspace
 

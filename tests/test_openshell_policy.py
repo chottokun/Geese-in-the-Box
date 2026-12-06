@@ -76,6 +76,7 @@ def test_validator_detects_raw_secrets():
 def test_new_shell_scripts_bash_syntax():
     for rel in (
         "openshell/run-freehand.sh",
+        "openshell/run-agent.sh",
         "openshell/verify-e2e.sh",
         "bin/start-freehand-desktop.sh",
         "bin/build-verified-image.sh",
@@ -84,3 +85,48 @@ def test_new_shell_scripts_bash_syntax():
         assert path.exists(), f"{rel} が見つかりません"
         res = subprocess.run(["bash", "-n", str(path)], capture_output=True, text=True, check=False)
         assert res.returncode == 0, f"{rel} 構文エラー: {res.stderr}"
+
+
+def _load_renderer():
+    spec = importlib.util.spec_from_file_location(
+        "render_policy", REPO_ROOT / "openshell" / "render-policy.py"
+    )
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_all_dockerfiles_bundle_desktop_common():
+    """OpenShell 単体起動時に bind-mount なしで GUI 起動できるよう全6イメージが desktop-common.sh を内包していること"""
+    dockerfiles = [
+        "goose/Dockerfile",
+        "docker/Dockerfile.opencode",
+        "docker/Dockerfile.openclaw",
+        "docker/Dockerfile.dsh",
+        "docker/Dockerfile.hermes",
+        "docker/Dockerfile.freehand",
+    ]
+    for rel in dockerfiles:
+        text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        assert "COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh" in text, (
+            f"{rel} に desktop-common.sh の COPY が不足しています"
+        )
+
+
+def test_render_all_6_agents_policies_pass_security_validation():
+    renderer = _load_renderer()
+    assert renderer.main(["--validate-all"]) == 0
+
+    # エージェント固有の RW パスと GUI 最小権限の検証
+    dsh_cli = renderer.render_policy("dsh", profile="default", gui=False)
+    assert "/opt/dsh/profiles" in dsh_cli["filesystem_policy"]["read_write"]
+    assert "/dev/shm" not in dsh_cli["filesystem_policy"]["read_write"]
+
+    dsh_gui = renderer.render_policy("dsh", profile="default", gui=True)
+    assert "/dev/shm" in dsh_gui["filesystem_policy"]["read_write"]
+    assert "/home/sandboxuser/.cache" in dsh_gui["filesystem_policy"]["read_write"]
+
+    goose_dev = renderer.render_policy("goose", profile="dev", gui=False)
+    assert "/home/sandboxuser/.config/goose" in goose_dev["filesystem_policy"]["read_write"]
+    assert "github_readonly" in goose_dev["network_policies"]

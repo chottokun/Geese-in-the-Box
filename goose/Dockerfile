@@ -103,6 +103,10 @@ RUN chmod +x /bin/test-egress.sh /bin/start-goose.sh /bin/start-desktop.sh
 
 
 # 非rootユーザーに切り替え
+# OpenShell 単体起動時にも GUI 起動できるよう desktop-common.sh をイメージへ内包
+COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh
+RUN chmod +x /bin/lib/desktop-common.sh
+
 USER sandboxuser
 WORKDIR /workspace
 

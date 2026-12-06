@@ -1,0 +1,104 @@
+# 全 6 エージェントの NVIDIA OpenShell 統一メタデータ定義
+# openshell/render-policy.py および openshell/run-agent.sh の単一情報源 (Single Source of Truth)
+
+version: 1
+
+common:
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /sbin
+    - /etc/ssl/certs
+    - /etc/ca-certificates
+    - /etc/resolv.conf
+  read_write:
+    - /workspace
+    - /tmp
+  gui_read_write:
+    - /dev/shm
+    - /home/sandboxuser/.cache
+    - /home/sandboxuser/.config/fcitx5
+
+agents:
+  goose:
+    image: ghcr.io/chottokun/geese-in-the-box/goose-agent:latest
+    cli_cmd: ["/bin/start-goose.sh"]
+    gui_cmd: ["/bin/start-desktop.sh"]
+    gui_ports: [6080, 3284]
+    binaries:
+      - /usr/lib/goose/resources/bin/goose
+      - /usr/lib/goose/Goose.real
+      - /usr/bin/python3
+    read_only:
+      - /usr/lib/goose
+    read_write:
+      - /home/sandboxuser/.config/goose
+      - /home/sandboxuser/.local/share/goose
+      - /home/sandboxuser/.local/state/goose
+
+  opencode:
+    image: ghcr.io/chottokun/geese-in-the-box/opencode-agent:latest
+    cli_cmd: ["opencode"]
+    gui_cmd: ["/bin/start-opencode-desktop.sh"]
+    gui_ports: [6081]
+    binaries:
+      - /usr/bin/node
+      - /opt/OpenCode/ai.opencode.real
+    read_only:
+      - /opt/OpenCode
+    read_write:
+      - /home/sandboxuser/.config/opencode
+
+  openclaw:
+    image: ghcr.io/chottokun/geese-in-the-box/openclaw-agent:latest
+    cli_cmd: ["/bin/start-openclaw.sh"]
+    gui_cmd: ["/bin/start-openclaw-desktop.sh"]
+    gui_ports: [6082, 18789]
+    binaries:
+      - /usr/local/bin/node
+      - /usr/bin/firefox-esr
+    read_only: []
+    read_write:
+      - /home/sandboxuser/.openclaw
+
+  dsh:
+    image: ghcr.io/chottokun/geese-in-the-box/dsh-agent:latest
+    cli_cmd: ["dsh"]
+    gui_cmd: ["/bin/start-dsh-desktop.sh"]
+    gui_ports: [6083, 4000]
+    binaries:
+      - /usr/local/bin/node
+      - /usr/bin/chromium
+    read_only:
+      - /opt/dsh
+    read_write:
+      - /opt/dsh/profiles
+
+  hermes:
+    image: ghcr.io/chottokun/geese-in-the-box/hermes-agent:latest
+    cli_cmd: ["/home/sandboxuser/.local/bin/hermes"]
+    gui_cmd: ["/bin/start-hermes-desktop.sh"]
+    gui_ports: [6084]
+    binaries:
+      - /home/sandboxuser/.local/bin/hermes
+      - /usr/bin/python3
+    read_only: []
+    read_write:
+      - /home/sandboxuser/.config/hermes
+      - /home/sandboxuser/.local
+
+  freehand:
+    image: ghcr.io/chottokun/geese-in-the-box/freehand-agent:latest
+    cli_cmd: ["freehand"]
+    gui_cmd: ["/bin/start-freehand-desktop.sh"]
+    gui_ports: [6085]
+    binaries:
+      - /opt/freehand-venv/bin/python
+      - /opt/freehand-venv/bin/python3
+      - /opt/freehand-venv/bin/freehand
+    read_only:
+      - /opt/freehand-venv
+    read_write:
+      - /home/sandboxuser/.freehand

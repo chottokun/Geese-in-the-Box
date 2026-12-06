@@ -80,6 +80,7 @@ jobs:
         run: |
           pip install pyyaml
           python3 openshell/validate-policy.py
+          python3 openshell/render-policy.py --validate-all
 
       - name: 4. Nginx 設定ファイルの構文検証
         run: |

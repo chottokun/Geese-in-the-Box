@@ -1,4 +1,4 @@
-.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes build-freehand build-freehand-verified run-freehand run-freehand-gui upgrade-freehand openshell-validate openshell-run-freehand openshell-run-freehand-gui openshell-verify-e2e audit-workspace upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
+.PHONY: build rebuild recreate clean-all up-proxy down test test-unit test-smoke session serve gui logs reload block-all unblock audit-denied audit-summary export-workspace clean help watch watch-webhook log-rotate audit-ingress report report-json report-watch audit-history control build-opencode run-opencode run-opencode-gui build-openclaw run-openclaw run-openclaw-gui stop-openclaw stop-openclaw-gui build-dsh run-dsh run-dsh-gui upgrade-dsh build-hermes run-hermes run-hermes-gui upgrade-hermes build-freehand build-freehand-verified run-freehand run-freehand-gui upgrade-freehand openshell-validate openshell-run openshell-run-freehand openshell-run-freehand-gui openshell-verify-e2e audit-workspace upgrade-goose upgrade-opencode upgrade-openclaw upgrade-all check-updates apply-updates pull menu
 
 
 # ==========================================
@@ -271,9 +271,15 @@ run-freehand-gui: up-proxy
 upgrade-freehand:
 	$(DOCKER_COMPOSE) --profile freehand build --no-cache freehand
 
-# OpenShell ポリシー静的セキュリティ検証
+# OpenShell ポリシー静的セキュリティ検証 (静的ファイル + 全6エージェント動的生成24パターン)
 openshell-validate:
 	uv run --with pyyaml python openshell/validate-policy.py
+	uv run --with pyyaml python openshell/render-policy.py --validate-all
+
+# OpenShell 統一ランチャー (例: make openshell-run AGENT=goose GUI=1 USE_GPU=1)
+AGENT ?= freehand
+openshell-run:
+	./openshell/run-agent.sh $(AGENT)
 
 # OpenShell 経由で FreeHand を起動 (CLI)
 openshell-run-freehand:
