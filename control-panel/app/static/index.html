@@ -39,6 +39,7 @@
       <button id="tabBtnDashboard" class="tab-btn active" onclick="switchTab('dashboard')">📊 監査ダッシュボード</button>
       <button id="tabBtnNetwork" class="tab-btn" onclick="switchTab('network')">🔒 通信制御 (キルスイッチ・WL)</button>
       <button id="tabBtnAudit" class="tab-btn" onclick="switchTab('audit')">📋 操作ログ</button>
+      <button id="tabBtnOpenshell" class="tab-btn" onclick="switchTab('openshell')">🛡️ OpenShell / テレメトリ</button>
     </nav>
 
     <!-- TAB 1: 監査ダッシュボード -->
@@ -182,6 +183,52 @@
             </thead>
             <tbody id="auditLogsTable">
               <tr><td colspan="4" style="text-align:center; color:var(--text-secondary);" class="loadingText">読み込み中...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: OpenShell / テレメトリ -->
+    <section id="tab-openshell" class="tab-content">
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="lbl" id="lblFhCalls">FreeHand 呼び出し数</div>
+          <div class="val" id="statFhCalls">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" id="lblFhTokens">累計トークン (In+Out)</div>
+          <div class="val" id="statFhTokens">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" id="lblFhCost">累計コスト (USD)</div>
+          <div class="val" id="statFhCost">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="lbl" id="lblFhBudget">予算ステータス</div>
+          <div class="val" id="statFhBudget">-</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="titleOpenshellDenied">🛡️ OpenShell 遮断 (DENIED) ログ</span>
+          <button class="btn btn-secondary" onclick="loadOpenshellAndTelemetry()"><span class="btnRefreshText">🔄 更新</span></button>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th id="thOsTime">時刻</th>
+                <th id="thOsType">種別</th>
+                <th id="thOsBinary">バイナリ</th>
+                <th id="thOsDomain">宛先ドメイン</th>
+                <th id="thOsReason">理由</th>
+                <th id="thOsAction">操作</th>
+              </tr>
+            </thead>
+            <tbody id="openshellDeniedTable">
+              <tr><td colspan="6" style="text-align:center; color:var(--text-secondary);" class="loadingText">読み込み中...</td></tr>
             </tbody>
           </table>
         </div>

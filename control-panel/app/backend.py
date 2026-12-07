@@ -87,11 +87,9 @@ class OpenShellBackend:
         port: int = 443,
         rule_name: str | None = None,
     ) -> tuple[bool, str]:
-        """0.1.11 実フラグでドメインまたはルールを削除する。"""
-        if rule_name:
-            args = ["policy", "update", self.sandbox_name, "--remove-rule", rule_name, "--wait"]
-        else:
-            args = ["policy", "update", self.sandbox_name, "--remove-endpoint", f"{domain}:{port}", "--wait"]
+        """0.1.11 実フラグでドメインまたはルールを削除する (allow_domain と対称に cp_<domain> を削除)。"""
+        rname = rule_name or _sanitize_rule_name(domain)
+        args = ["policy", "update", self.sandbox_name, "--remove-rule", rname, "--wait"]
         return self._run(args)
 
     def block_all(self) -> tuple[bool, str]:

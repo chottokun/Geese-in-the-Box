@@ -39,8 +39,19 @@ def build_policy(agent_name: str, agent_cfg: dict[str, Any], profile: str = "def
         raise ValueError(f"未対応のプロファイル: {profile}")
 
     binaries = [{"path": str(p)} for p in (agent_cfg.get("binaries") or [])]
+    extra_ro = [str(p) for p in (agent_cfg.get("read_only") or [])]
+    base_ro = [
+        "/bin",
+        "/usr",
+        "/lib",
+        "/proc",
+        "/dev/urandom",
+        "/etc",
+        "/var/log",
+    ]
+    read_only = list(dict.fromkeys([*base_ro, *extra_ro]))
     extra_rw = [str(p) for p in (agent_cfg.get("read_write") or [])]
-    read_write = ["/workspace", "/tmp", "/dev/null", *extra_rw]
+    read_write = list(dict.fromkeys(["/workspace", "/tmp", "/dev/null", *extra_rw]))
 
     llm_hosts = [
         ("openai_api", "api.openai.com"),
@@ -90,15 +101,7 @@ def build_policy(agent_name: str, agent_cfg: dict[str, Any], profile: str = "def
         "version": 1,
         "filesystem_policy": {
             "include_workdir": True,
-            "read_only": [
-                "/bin",
-                "/usr",
-                "/lib",
-                "/proc",
-                "/dev/urandom",
-                "/etc",
-                "/var/log",
-            ],
+            "read_only": read_only,
             "read_write": read_write,
         },
         "landlock": {

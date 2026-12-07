@@ -14,6 +14,7 @@ agents:
     expose_ports: []
     binaries:
       - /usr/local/bin/goose
+    read_only: []
     read_write:
       - /home/sandboxuser/.config/goose
 
@@ -24,6 +25,7 @@ agents:
     expose_ports: []
     binaries:
       - /usr/local/bin/opencode
+    read_only: []
     read_write:
       - /home/sandboxuser/.local/share/opencode
       - /home/sandboxuser/.config/opencode
@@ -38,6 +40,7 @@ agents:
       - /usr/local/bin/openclaw
       - /usr/local/bin/node
       - /usr/bin/node
+    read_only: []
     read_write:
       - /home/sandboxuser/.openclaw
 
@@ -51,6 +54,8 @@ agents:
       - /usr/local/bin/dsh
       - /usr/local/bin/node
       - /usr/bin/node
+    read_only:
+      - /opt/dsh
     read_write:
       - /opt/dsh/profiles
       - /home/sandboxuser/.dsh
@@ -62,6 +67,8 @@ agents:
     expose_ports: []
     binaries:
       - /home/sandboxuser/.local/bin/hermes
+    read_only:
+      - /home/sandboxuser/.local
     read_write:
       - /home/sandboxuser/.hermes
 
@@ -73,5 +80,7 @@ agents:
     binaries:
       - /opt/freehand-venv/bin/freehand
       - /usr/local/bin/freehand
+    read_only:
+      - /opt/freehand-venv
     read_write:
       - /home/sandboxuser/.freehand
