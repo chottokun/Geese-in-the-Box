@@ -85,6 +85,40 @@ def validate_policy_dict(data: dict[str, Any], source_name: str = "<memory>") ->
     return errors
 
 
+def validate_provider_profile_dict(data: dict[str, Any], source_name: str = "<memory>") -> list[str]:
+    """OpenShell Provider Profile YAML を静的検証する。"""
+    errors: list[str] = []
+    if not isinstance(data, dict):
+        return [f"{source_name}: Provider Profile のルートは YAML マッピングである必要があります。"]
+
+    for req_key in ("id", "display_name", "category", "inference_capable", "credentials", "endpoints", "binaries"):
+        if req_key not in data:
+            errors.append(f"{source_name}: 必須キー '{req_key}' が不足しています。")
+
+    if data.get("category") != "inference":
+        errors.append(f"{source_name}: 'category' は 'inference' である必要があります。")
+
+    endpoints = data.get("endpoints") or []
+    if not isinstance(endpoints, list) or not endpoints:
+        errors.append(f"{source_name}: 'endpoints' は 1 件以上のリストである必要があります。")
+    else:
+        for ep in endpoints:
+            if not isinstance(ep, dict):
+                errors.append(f"{source_name}: endpoint エントリが不正です。")
+                continue
+            host = str(ep.get("host") or "")
+            if not host or "*" in host:
+                errors.append(f"{source_name}: endpoint にワイルドカードまたは空ホスト '{host}' があります。")
+
+    raw_text = yaml.safe_dump(data, sort_keys=False)
+    for pat in SECRET_VALUE_PATTERNS:
+        if pat.search(raw_text):
+            errors.append(f"{source_name}: Provider Profile 内に生シークレットパターンが検出されました。")
+            break
+
+    return errors
+
+
 def validate_gateway_toml(path: Path) -> list[str]:
     """gateway.toml.example が Schema Version 2 形式か検査する。"""
     if not path.exists():
@@ -99,24 +133,32 @@ def validate_gateway_toml(path: Path) -> list[str]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI エントリポイント。引数があれば対象ファイル、省略時は gateway.toml.example を検証。"""
+    """CLI エントリポイント。引数があれば対象ファイル、省略時は gateway.toml.example と providers/*.yaml を検証。"""
     targets = [Path(arg) for arg in (argv if argv is not None else sys.argv[1:])]
     all_errors: list[str] = []
 
     if targets:
         for path in targets:
             data = yaml.safe_load(path.read_text(encoding="utf-8"))
-            all_errors.extend(validate_policy_dict(data, str(path)))
+            if path.parent.name == "providers":
+                all_errors.extend(validate_provider_profile_dict(data, str(path)))
+            else:
+                all_errors.extend(validate_policy_dict(data, str(path)))
     else:
         gw_path = REPO_ROOT / "openshell" / "gateway.toml.example"
         all_errors.extend(validate_gateway_toml(gw_path))
+        providers_dir = REPO_ROOT / "openshell" / "providers"
+        if providers_dir.is_dir():
+            for p_file in sorted(providers_dir.glob("*.yaml")):
+                p_data = yaml.safe_load(p_file.read_text(encoding="utf-8"))
+                all_errors.extend(validate_provider_profile_dict(p_data, str(p_file)))
 
     if all_errors:
         for err in all_errors:
             print(f"[ERROR] {err}", file=sys.stderr)
         return 1
 
-    print("[OK] OpenShell ポリシー・Gateway 設定の静的検証に合格しました。")
+    print("[OK] OpenShell ポリシー・Gateway 設定・Provider Profile の静的検証に合格しました。")
     return 0
 
 

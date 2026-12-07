@@ -20,7 +20,7 @@ English | [日本語](README.md)
    - `./bin/build-verified-image.sh` builds profile-based images with SBOM (`python-packages.json`), `pip-audit`, and image digest recording.
 2. **OpenShell 0.1.11 Declarative Policies (`openshell/`)**:
    - `openshell/render-policy.py` generates per-agent minimal `read_only` / `read_write` Landlock paths and binary-scoped L7 network policies, validated by `openshell/validate-policy.py` and `openshell policy lint`.
-   - When using Provider boundary injection, import the matching provider profile via `openshell profile` beforehand.
+   - For Provider boundary injection, run `make openshell-setup-providers` to import `openshell/providers/*.yaml` (`openai`, `anthropic`, `gemini`, `openrouter`, `local-openai`) and register configured API keys as bare keys. Setting `OPENSHELL_PROVIDER` suppresses blanket commercial LLM rules in the base policy and restricts egress to the attached provider.
    - Agents with web UIs (`dsh`: `4000`, `openclaw`: `18789`) can be exposed directly via `EXPOSE_WEB=1` (`--expose`) at `http://default--<sandbox>.openshell.localhost:<port>/`.
 3. **Host-Side Control Panel & Metering (`control-panel/`)**:
    - Started on the host (`127.0.0.1:8000`) via `make control` to manage emergency killswitch, temporary domain exemptions, and `GET /api/openshell/denied` OCSF logs.

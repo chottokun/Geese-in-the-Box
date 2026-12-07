@@ -1,4 +1,4 @@
-.PHONY: help menu control openshell-run openshell-validate openshell-verify-e2e build-verified audit-workspace check-updates apply-updates test-unit lint clean
+.PHONY: help menu control openshell-run openshell-validate openshell-verify-e2e openshell-setup-providers build-verified audit-workspace check-updates apply-updates test-unit lint clean
 
 # ==========================================
 # Geese-in-the-Box v2 (OpenShell 専任構成)
@@ -35,6 +35,7 @@ help:
 	@echo ""
 	@echo " [ビルド・検証・監査・更新]"
 	@echo "   make build-verified     : 検証済み軽量 CLI イメージビルド (AGENT=freehand PROFILE=minimal)"
+	@echo "   make openshell-setup-providers: Provider Profile インポート・環境変数キー登録"
 	@echo "   make openshell-validate : OpenShell ポリシー・Gateway 設定の静的検証"
 	@echo "   make openshell-verify-e2e: OpenShell 実機 E2E 検証の実行"
 	@echo "   make audit-workspace    : ワークスペース事後監査の実行"
@@ -60,6 +61,9 @@ openshell-run:
 openshell-validate:
 	uv run --with pyyaml python openshell/validate-policy.py
 	uv run --with pyyaml python openshell/render-policy.py --validate-all
+
+openshell-setup-providers:
+	DRY_RUN="$(DRY_RUN)" ./openshell/setup-providers.sh
 
 openshell-verify-e2e:
 	./openshell/verify-e2e.sh

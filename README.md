@@ -20,7 +20,7 @@
    - `./bin/build-verified-image.sh` により、`profiles/*.yaml` に基づくビルド時パッケージ同梱・SBOM（`python-packages.json`）・`pip-audit`・イメージダイジェスト記録を行えます。
 2. **OpenShell 0.1.11 宣言的ポリシー制御 (`openshell/`)**:
    - `openshell/render-policy.py` がエージェント別の最小 `read_only` / `read_write`（Landlock）と L7 バイナリ限定ネットワークルールを生成し、`openshell/validate-policy.py` および `openshell policy lint` で検証します。
-   - Provider 境界注入を利用する場合は、事前に `openshell profile` でプロバイダプロファイルをインポートしてください。
+   - Provider 境界注入を利用する場合は、`make openshell-setup-providers` で `openshell/providers/*.yaml`（`openai`, `anthropic`, `gemini`, `openrouter`, `local-openai`）を一括登録できます。`OPENSHELL_PROVIDER` を指定するとベースポリシー側の他 LLM 一括許可を抑止し、指定 Provider のみに通信を限定します。
    - Web UI を持つエージェント（`dsh`: `4000`, `openclaw`: `18789`）は `EXPOSE_WEB=1`（`--expose`）により `http://default--<sandbox>.openshell.localhost:<port>/` としてホストから直接参照できます。
 3. **ホスト動作 Control Panel & メータリング (`control-panel/`)**:
    - `make control` でホスト上（`127.0.0.1:8000`）に起動し、`openshell policy update` / `policy set` による緊急キルスイッチ・TTL 一時許可、`GET /api/openshell/denied` による OCSF 遮断ログ表示を行います。

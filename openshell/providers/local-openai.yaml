@@ -1,0 +1,36 @@
+id: local-openai
+display_name: Local OpenAI-Compatible LLM
+description: ローカル OpenAI 互換推論エンドポイント (Ollama 等) 用プロバイダ
+category: inference
+inference_capable: true
+credentials:
+- name: api_key
+  description: ローカル LLM 用ダミーまたは認証トークン
+  env_vars:
+  - LOCAL_LLM_API_KEY
+  required: false
+  auth_style: bearer
+  header_name: authorization
+discovery:
+  credentials:
+  - api_key
+endpoints:
+- host: host.openshell.internal
+  port: 11434
+  protocol: rest
+  access: read-write
+  enforcement: enforce
+binaries:
+- /usr/local/bin/python3
+- /usr/local/bin/python3.12
+- /opt/freehand-venv/bin/python3
+- /opt/freehand-venv/bin/freehand
+- /usr/local/bin/freehand
+- /usr/local/bin/goose
+- /usr/local/bin/opencode
+- /usr/local/bin/openclaw
+- /usr/local/bin/dsh
+- /usr/local/bin/node
+- /usr/bin/node
+- /home/sandboxuser/.local/bin/hermes
+- /usr/bin/python3

@@ -1,86 +1,76 @@
-# ==========================================================
-# Geese-in-the-Box 全 6 エージェント OpenShell 定義
-# ==========================================================
-# OpenShell 0.1.11 以降では CLI およびループバック Web UI 直結 (--expose) のみを対象とし、
-# noVNC / Xfce4 デスクトップは現行 Docker Compose 構成で維持する。
-# ==========================================================
-
 agents:
   goose:
     image: ghcr.io/chottokun/geese-in-the-box/goose-agent:latest
     cli_cmd:
-      - goose
-      - session
+    - goose
+    - session
     expose_ports: []
     binaries:
-      - /usr/local/bin/goose
+    - /usr/local/bin/goose
     read_only: []
     read_write:
-      - /home/sandboxuser/.config/goose
-
+    - /home/sandboxuser/.config/goose
   opencode:
     image: ghcr.io/chottokun/geese-in-the-box/opencode-agent:latest
     cli_cmd:
-      - opencode
+    - opencode
     expose_ports: []
     binaries:
-      - /usr/local/bin/opencode
+    - /usr/local/bin/opencode
     read_only: []
     read_write:
-      - /home/sandboxuser/.local/share/opencode
-      - /home/sandboxuser/.config/opencode
-
+    - /home/sandboxuser/.local/share/opencode
+    - /home/sandboxuser/.config/opencode
   openclaw:
     image: ghcr.io/chottokun/geese-in-the-box/openclaw-agent:latest
     cli_cmd:
-      - /bin/start-openclaw.sh
+    - /bin/start-openclaw.sh
     expose_ports:
-      - 18789
+    - 18789
     binaries:
-      - /usr/local/bin/openclaw
-      - /usr/local/bin/node
-      - /usr/bin/node
+    - /usr/local/bin/openclaw
+    - /usr/local/bin/node
+    - /usr/bin/node
     read_only: []
     read_write:
-      - /home/sandboxuser/.openclaw
-
+    - /home/sandboxuser/.openclaw
   dsh:
     image: ghcr.io/chottokun/geese-in-the-box/dsh-agent:latest
     cli_cmd:
-      - dsh
+    - dsh
     expose_ports:
-      - 4000
+    - 4000
     binaries:
-      - /usr/local/bin/dsh
-      - /usr/local/bin/node
-      - /usr/bin/node
+    - /usr/local/bin/dsh
+    - /usr/local/bin/node
+    - /usr/bin/node
     read_only:
-      - /opt/dsh
+    - /opt/dsh
     read_write:
-      - /opt/dsh/profiles
-      - /home/sandboxuser/.dsh
-
+    - /opt/dsh/profiles
+    - /home/sandboxuser/.dsh
   hermes:
     image: ghcr.io/chottokun/geese-in-the-box/hermes-agent:latest
     cli_cmd:
-      - /home/sandboxuser/.local/bin/hermes
+    - /home/sandboxuser/.local/bin/hermes
     expose_ports: []
     binaries:
-      - /home/sandboxuser/.local/bin/hermes
+    - /home/sandboxuser/.local/bin/hermes
     read_only:
-      - /home/sandboxuser/.local
+    - /home/sandboxuser/.local
     read_write:
-      - /home/sandboxuser/.hermes
-
+    - /home/sandboxuser/.hermes
   freehand:
     image: ghcr.io/chottokun/geese-in-the-box/freehand-agent:latest
     cli_cmd:
-      - freehand
+    - freehand
     expose_ports: []
     binaries:
-      - /opt/freehand-venv/bin/freehand
-      - /usr/local/bin/freehand
+    - /opt/freehand-venv/bin/freehand
+    - /usr/local/bin/freehand
+    - /usr/local/bin/python3.12
+    - /usr/local/bin/python3
     read_only:
-      - /opt/freehand-venv
+    - /opt/freehand-venv
     read_write:
-      - /home/sandboxuser/.freehand
+    - /home/sandboxuser/.freehand

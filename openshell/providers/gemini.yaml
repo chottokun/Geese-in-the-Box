@@ -1,0 +1,37 @@
+id: gemini
+display_name: Google Gemini
+description: Google Gemini API 推論プロバイダ (境界クレデンシャル注入)
+category: inference
+inference_capable: true
+credentials:
+- name: api_key
+  description: Google Gemini API キー
+  env_vars:
+  - GEMINI_API_KEY
+  - GOOGLE_API_KEY
+  required: true
+  auth_style: header
+  header_name: x-goog-api-key
+discovery:
+  credentials:
+  - api_key
+endpoints:
+- host: generativelanguage.googleapis.com
+  port: 443
+  protocol: rest
+  access: read-write
+  enforcement: enforce
+binaries:
+- /usr/local/bin/python3
+- /usr/local/bin/python3.12
+- /opt/freehand-venv/bin/python3
+- /opt/freehand-venv/bin/freehand
+- /usr/local/bin/freehand
+- /usr/local/bin/goose
+- /usr/local/bin/opencode
+- /usr/local/bin/openclaw
+- /usr/local/bin/dsh
+- /usr/local/bin/node
+- /usr/bin/node
+- /home/sandboxuser/.local/bin/hermes
+- /usr/bin/python3
