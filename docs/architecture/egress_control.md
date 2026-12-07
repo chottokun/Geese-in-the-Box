@@ -1,61 +1,32 @@
 ---
 type: "architecture"
-title: "Egress 通信制御とプロキシキルスイッチ"
-description: "Squid を用いた Egress（外向き）通信のホワイトリスト制御、CONNECT 監査、および緊急キルスイッチの仕組み"
-generated: { by: "jules/1.0", at: "2026-09-21T10:40:00Z" }
-verified:
-  - { by: "human:Chottokun", at: "2026-09-21T10:45:00Z" }
+title: "宣言的 Egress 制御と動的ポリシー更新"
+description: "openshell/agents.yaml からのポリシー生成、静的検証、openshell policy update による動的制御"
 status: "stable"
-tags: ["squid", "egress", "proxy", "security", "whitelist"]
+tags: ["openshell", "egress", "policy", "l7"]
 ---
 
-# Egress 通信制御とプロキシキルスイッチ
+# 宣言的 Egress 制御と動的ポリシー更新
 
-`egress-proxy` コンテナ (Squid) は、エージェントコンテナからのすべての外向き通信を傍受・監査し、許可されたドメイン（ホワイトリスト）への通信のみを通過させる「関所」として機能します。
+## 1. ポリシーの単一情報源と生成
+全 6 エージェントのバイナリパス・Landlock 読み書きパス・公開ポートは `openshell/agents.yaml` に一元管理しています。
 
-## HTTP CONNECT と監査の限界
+- `openshell/render-policy.py`: `agents.yaml` から OpenShell 0.1.11 準拠のポリシー YAML（ルート直下に `version: 1`, `filesystem_policy`, `landlock`, `network_policies` を配置。`0.1.11` で拒否される `sandbox:` キーは不使用）を動的生成します。
+- `openshell/validate-policy.py`: ワイルドカードホスト許可、root 実行、危険な RW パス、`sandbox:` キー混入、生シークレット混入、および `openshell/gateway.toml.example` の Schema Version 2 準拠を静的検査します。
 
-本システムでは、プライバシーと開発体験（SSL ピンニングによるエラー回避など）を重視し、**SSL Bump (DPI) によるペイロード復号は行いません**。
-代わりに、HTTP `CONNECT` メソッドによるトンネル確立要求を監査し、「どのドメインに」「どれだけのデータ量を」通信したかを記録します。
-
-- **取得できる情報**: 宛先ドメイン、ポート、転送バイト数、接続時間
-- **取得できない情報**: HTTPS 通信の中身（パス、クエリパラメータ、レスポンス本文）
-
-## ホワイトリスト ACL (Access Control List)
-
-ホワイトリストは `squid/whitelist.txt` で管理されます。
-許可したいドメインを1行ずつ記述します。正規表現や先頭ドット (`.github.com`) によるサブドメイン指定が可能です。
-
-```squid
-# squid.conf
-acl allowed_domains dstdomain "/etc/squid/whitelist.txt"
-http_access allow localnet allowed_domains
-http_access deny all
+```bash
+make openshell-validate
 ```
 
-**内部ルーティングの例外**
-`host.docker.internal` (ホストマシン) への通信は、ローカルLLM (Ollama) 用の特定ポート (11434) のみに制限する専用 ACL が設定されています。
+## 2. プロファイル別ポリシー
+- `default`（既定）: 承認済み LLM API エンドポイントのみをエージェントの実行バイナリ限定で許可します。
+- `dev`: `default` に加え、開発用途の読み取り専用エンドポイント等を明示的な L7 ルールで許可します。
 
-## 緊急キルスイッチ (Kill Switch)
+## 3. 実行中の動的更新 (`openshell policy update`)
+OpenShell 0.1.11 の実フラグを用い、稼働中サンドボックスのルールを再起動なしで更新できます。
 
-AI エージェントが暴走したり、予期せぬ通信を大量に発生させたりした場合、通信を即座に物理遮断するキルスイッチ機能があります。
+- **追加**: `openshell policy update <sandbox> --rule-name cp_<domain> --any-binary --add-allow <domain>:443:GET:/** --wait`（または `--add-endpoint`）
+- **削除**: `openshell policy update <sandbox> --remove-rule cp_<domain> --wait`
+- **検証**: `--dry-run` で適用前のマージ結果を確認可能。
 
-### 仕組み
-`make block-all` を実行すると、以下の処理が行われます。
-1. 現在の `whitelist.txt` を `.whitelist.txt.bak` にバックアップする。
-2. `whitelist.txt` を空にする（または無効化マーカーを書き込む）。
-3. `docker compose exec egress-proxy squid -k reconfigure` を発行し、Squid の設定をダウンタイムなしで即時リロードする。
-
-これにより、既存のコネクションは切断され、以降のすべての通信が `403 Forbidden` となります。
-復旧は `make unblock` を実行することで、バックアップからリストを復元し再リロードします。
-
-## 構造化監査ログ (`json_audit`)
-
-Squid のアクセスログは、集計や LLM による解釈を容易にするため、ISO8601 タイムスタンプと共に出力されます。
-
-```squid
-logformat json_audit escape=json {"time":"%{%Y-%m-%dT%H:%M:%S%z}tg", "client_ip":"%>a", "method":"%rm", "url":"%ru", "status":"%>Hs", "bytes":%<st, "duration":%tr, "user_agent":"%{User-Agent}>h", "content_type":"%{Content-Type}>h", "referer":"%{Referer}>h"}
-access_log /var/log/squid/access.json json_audit !healthcheck_src
-```
-
-※ HTTP CONNECT トンネルの場合、`user_agent` などのヘッダーは取得できないため `-` となります。
+Control Panel の一時許可（TTL 自動失効）および緊急キルスイッチは、`control-panel/app/backend.py`（`OpenShellBackend`）経由でこれらのコマンドを呼び出します。

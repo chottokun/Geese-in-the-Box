@@ -1,61 +1,29 @@
 ---
 type: "infrastructure"
-title: "可観測性と監査ダッシュボード"
-description: "Dozzle によるリアルタイムログ監視と、自動集計による可観測性レポート (HTML/JSON/MD) の生成プロセス"
-generated: { by: "jules/1.0", at: "2026-09-21T10:40:00Z" }
-verified:
-  - { by: "human:Chottokun", at: "2026-09-21T10:45:00Z" }
+title: "可観測性・FreeHand メータリング・予算ガード"
+description: "OpenShell OCSF テキストログ、Gateway OTLP 設定、FreeHand model_call 集計、予算自動キルスイッチ、Prometheus /metrics"
 status: "stable"
-tags: ["observability", "dozzle", "audit", "report", "logs"]
+tags: ["observability", "ocsf", "opentelemetry", "prometheus", "freehand"]
 ---
 
-# 可観測性と監査ダッシュボード
+# 可観測性・FreeHand メータリング・予算ガード
 
-Geese-in-the-Box は、エージェントの自律的な動作を可視化し、ネットワーク利用状況を監視するための軽量な可観測性基盤を内蔵しています。
+## 1. OpenShell 側の観測性
+- **Gateway 設定 (`openshell/gateway.toml.example`)**: OpenShell 0.1.11 の Schema Version 2 に準拠し、OTLP トレース・OCSF ログ・Agent Trace Relay の設定例を提供しています（`openshell-gateway config preflight` 検証済み）。
+- **OCSF テキストログ解析 (`control-panel/app/ocsf_parser.py`)**: `openshell logs <sandbox> --source sandbox` の `NET:OPEN` / `NET:REFUSE` 遮断行を正規表現で構造化し、`GET /api/openshell/denied` で提供します。
 
-## Dozzle リアルタイムログ監視
+## 2. FreeHand `model_call` 専用メータリング
+`control-panel/app/telemetry.py` は、`POST /api/telemetry/freehand` および `FREEHAND_JOURNAL_PATH`（ファイルまたはディレクトリ指定）から FreeHand の `journal.jsonl` を取り込みます。
 
-ホストのポート `8080` で稼働する Dozzle コンテナにより、Web ブラウザから全コンテナのログをリアルタイムで閲覧・検索できます。
-特に `egress-proxy` コンテナのログを監視することで、どのドメインがブロック（`403 Forbidden`）されたかを即座に把握できます。
+- **構造上の機密除外**: `kind == "model_call"` の数値・メタ項目（`ts`, `turn`, `model`, `input_tokens`, `cached_tokens`, `cache_write_tokens`, `output_tokens`, `reasoning_tokens`, `cost_usd`, `latency_s`）のみを抽出し、`reasoning` / `assistant` / `tool_call` / `tool_result` に含まれるプロンプト本文やコマンド出力は一切読み込みません。
+- **ローカル LLM 対応**: `cost_usd: null` は `0.0` として安全に処理します。
 
-```yaml
-# docker-compose.yml
-dozzle:
-  image: amir20/dozzle:latest
-  ports:
-    - "${HOST_BIND:-127.0.0.1}:${DOZZLE_PORT:-8080}:8080"
-  volumes:
-    - /var/run/docker.sock:/var/run/docker.sock:ro
-```
+## 3. 予算・トークン上限による自動キルスイッチ
+以下の環境変数を設定すると、上限超過を検知した時点で自動的にキルスイッチが発動します。
 
-## Report-Watcher 自動集計
+- `SESSION_COST_BUDGET_USD`: 累計コスト上限（USD）
+- `SESSION_TOKEN_BUDGET`: 累計トークン上限（`input_tokens + output_tokens`。`cost_usd: null` のローカル LLM 環境でも有効）
+- `AUTO_KILLSWITCH_ON_BUDGET=true`: 超過時に `OpenShellBackend.block_all()` を自動実行
 
-Grafana や Elasticsearch などの重量級スタックを避け、シェルスクリプト (`bin/generate-report.sh`) と軽量コンテナ (`report-watcher`) による自動集計を採用しています。
-
-### 動作フロー
-
-1. `egress-proxy` が `/var/log/squid/access.json` に監査ログを追記。
-2. `report-watcher` コンテナ内のループスクリプトが、一定間隔（デフォルト30秒）で `generate-report.sh` を実行。
-3. スクリプトは JSON ログをパース（`jq`, `awk`）し、以下の 3 つの成果物を生成・上書き保存する。
-   - `index.html` (Web UI 用の HTML ダッシュボード)
-   - `api/status.json` (LLM や外部ツール向けの構造化データ)
-   - `api/summary.md` (LLM がコンテキストとして読み込みやすい Markdown 要約)
-4. 生成されたファイルは `logs/report/` に保存され、`ingress-proxy` を通じて `http://localhost:6080/report/` でサーブされる。
-
-```mermaid
-graph LR
-    Squid["Squid (egress-proxy)"] -->|Write JSON| AccessLog["logs/squid/access.json"]
-    AccessLog -->|Read| ReportWatcher["report-watcher (generate-report.sh)"]
-    ReportWatcher -->|Generate| HTML["index.html"]
-    ReportWatcher -->|Generate| JSON["api/status.json"]
-    ReportWatcher -->|Generate| MD["api/summary.md"]
-    HTML --> IngressProxy["Ingress Proxy"]
-    JSON --> IngressProxy
-    MD --> IngressProxy
-    IngressProxy -->|Serve| Browser["Browser & LLMs"]
-```
-
-## トークンコスト推計機能
-
-HTTPS 通信のペイロードを復号しないため、正確なトークン数は計測できません。
-代わりに、ログに記録された通信転送量（バイト数）と、`config/llm-pricing.json` に定義されたモデル単価設定を用いて、コストの概算（オーダー推定）を算出・表示します。
+## 4. Prometheus `/metrics` エンドポイント
+`GET /metrics` で `freehand_model_calls_total`, `freehand_input_tokens_total`, `freehand_output_tokens_total`, `freehand_cost_usd_total`, `freehand_budget_exceeded` 等を Prometheus テキスト形式で公開しています。ローカル限定バインド前提で既定は無認証ですが、`METRICS_REQUIRE_AUTH=true` で認証必須へ切り替え可能です。

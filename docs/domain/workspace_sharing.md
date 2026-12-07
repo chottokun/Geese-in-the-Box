@@ -1,56 +1,28 @@
 ---
 type: "domain"
-title: "ワークスペース共有と協調ワークフロー"
-description: "ホストとエージェント間のファイル同期 (workspace) およびパーミッション (UID/GID) 統一による協調手法"
-generated: { by: "jules/1.0", at: "2026-09-21T10:40:00Z" }
-verified:
-  - { by: "human:Chottokun", at: "2026-09-21T10:45:00Z" }
+title: "ワークスペース共有と事後監査"
+description: "エージェント作業ディレクトリ (/workspace) の共有ルールと bin/audit-workspace.py によるセッション後検査"
 status: "stable"
-tags: ["workspace", "workflow", "collaboration", "permission"]
+tags: ["workspace", "audit", "git-hooks", "security"]
 ---
 
-# ワークスペース共有と協調ワークフロー
+# ワークスペース共有と事後監査
 
-Geese-in-the-Box は「AI と人間がシームレスにペアプログラミングを行う」ことを目的に、ワークスペースのリアルタイム同期とパーミッションの統一機構を提供します。
+## 共有境界と残留リスク
+ホスト側の `./workspace` はサンドボックス内の `/workspace` に読み書き可能として共有されます。OpenShell の Landlock やネットワーク遮断が正常に機能していても、エージェントが `/workspace` 内に悪意あるコードや設定を書き込むこと自体は防げません。
 
-## `./workspace` のバインドマウント
+特にホスト側で `git` コマンドを実行した際に自動発火する以下は要注意です。
+- `.git/hooks/` 配下への非サンプル実行フックの追加・改ざん
+- `.git/config` 内の `core.hooksPath`, `core.fsmonitor`, `core.sshCommand`, シェルエイリアス（`!...`）の追記
+- ワークスペース内のソースやログファイルへの生 API キー・秘密鍵の書き出し
 
-ホストマシンのリポジトリ直下にある `./workspace` ディレクトリは、各エージェントコンテナ内の `/workspace` にバインドマウント（読み書き可能）されています。
-
-```yaml
-# docker-compose.yml
-volumes:
-  - ./workspace:/workspace:rw
-```
-
-### リアルタイム同期のメリット
-エージェントがコンテナ内で作成・変更したファイル（コード、ドキュメント、生成画像など）は、ホストマシン上のファイルシステムに即座に反映されます。
-これにより、以下のような協調ワークフローが可能になります。
-1. エージェントがボイラープレートやテストコードを生成する。
-2. ホストマシンの VS Code などのエディタで、人間が即座にコードをレビュー・修正する。
-3. エージェントに「先ほど私が修正したコードを確認して、次のステップに進んで」と指示を出す。
-
-## UID / GID の統一とパーミッション問題の解決
-
-Docker を用いた開発環境で頻発する「コンテナ内で作成したファイルが root 所有になり、ホストから編集・削除できない」という問題を解決するため、コンテナの実行ユーザーをホストのユーザーに動的に合わせています。
-
-### 仕組み
-`docker-compose.yml` にて、環境変数 `${UID:-1000}` および `${GID:-1000}` をコンテナの実行ユーザーとして指定しています。
-
-```yaml
-# docker-compose.yml
-user: "${UID:-1000}:${GID:-1000}"
-```
-
-`Makefile` の各コマンド起動時、ホストマシンのカレントユーザーの ID を取得し、それを環境変数として渡してコンテナを起動します。
-これにより、コンテナ内でファイルを作成しても、そのファイルの所有権はホストマシンの操作ユーザーと完全に一致し、パーミッションエラー（Permission Denied）が発生しません。
-
-## 成果物のエクスポート
-
-作業が一段落した場合や、現在のワークスペースの状態をスナップショットとして保存したい場合、`make export-workspace` コマンドを使用します。
+## 自動事後監査 (`make audit-workspace`)
+セッション終了後、ホスト側で作業結果を取り込む前に以下を実行します。
 
 ```bash
-make export-workspace
+make audit-workspace
+# JSON 形式で取得する場合
+uv run python bin/audit-workspace.py workspace --json
 ```
 
-このコマンドは、`./workspace` ディレクトリ全体を `exports/workspace_YYYYMMDD_HHMMSS.tar.gz` の形式で圧縮・保存し、ファイル転送やバックアップを容易にします。
+HIGH 相当の検出項目（実行可能な非サンプル Git フック、危険な `.git/config`、シークレットパターン）が 1 件以上ある場合は終了コード `1` で失敗します。検出時は内容を確認・除去したうえで、再度 `make audit-workspace` が終了コード `0` になることを確認してください。

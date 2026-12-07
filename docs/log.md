@@ -32,3 +32,6 @@ tags: ["log", "changelog"]
 - **更新**: `docs/domain/agents_comparison.md`
   - Primary Model と Utility Model の分離仕様、および OpenAI 互換エンドポイント利用時の既定ユーティリティモデル (`gpt-5.6-luna` 等) 自動フォールバック（Graceful Fallback）挙動についての技術詳細を追記。
 
+
+## 2026-12-07
+- **v2 ドキュメント全面刷新**: 旧 Docker Compose / Squid / Nginx / noVNC / Dozzle 層の退役（PR #27、`v1-docker-squid` タグへ凍結）に伴い、旧構成専用ドキュメントおよびデスクトップスクリーンショットを削除し、`docs/` 配下を NVIDIA OpenShell 0.1.11・軽量 CLI ビルド・ホスト動作 Control Panel・FreeHand `model_call` メータリング仕様へ統一。
