@@ -73,8 +73,11 @@ for profile_file in "${PROVIDERS_DIR}"/*.yaml; do
     if [ "${DRY_RUN}" = "1" ]; then
         run_cmd openshell provider profile import -f "$profile_file" --global
     else
-        if ! openshell provider profile import -f "$profile_file" --global 2>/dev/null; then
-            openshell provider profile update -f "$profile_file" --global
+        profile_id="$(basename "$profile_file" .yaml)"
+        if openshell provider profile list --global 2>/dev/null | awk 'NR>1 {print $1}' | grep -qx "$profile_id"; then
+            echo "[OK] ${profile_id}: プロファイル登録済みです。"
+        else
+            openshell provider profile import -f "$profile_file" --global
         fi
     fi
 done
