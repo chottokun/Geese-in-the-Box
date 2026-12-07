@@ -747,7 +747,7 @@ async function loadOpenshellAndTelemetry() {
         <td><code>${escapeHtml(item.domain || "-")}</code></td>
         <td>${escapeHtml(item.reason || "-")}</td>
         <td>
-          ${item.domain ? `<button class="btn btn-secondary" style="padding:2px 8px; font-size:11px;" onclick="tempAllowDomain('${escapeHtml(item.domain)}', 15)">${escapeHtml(t("btnTemp15m"))}</button>` : "-"}
+          ${item.domain ? `<button class="btn btn-secondary" style="padding:2px 8px; font-size:11px;" data-domain="${escapeHtml(item.domain)}" data-mins="15" onclick="handleQuickAllow(this)">${escapeHtml(t("btnTemp15m"))}</button>` : "-"}
         </td>
       </tr>
     `).join("");
@@ -762,6 +762,9 @@ setInterval(() => {
     loadKillswitchStatus();
     if (document.getElementById("tab-dashboard").classList.contains("active")) {
       loadDashboard();
+    }
+    if (document.getElementById("tab-openshell") && document.getElementById("tab-openshell").classList.contains("active")) {
+      loadOpenshellAndTelemetry();
     }
   }
 }, 30000);

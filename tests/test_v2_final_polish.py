@@ -205,4 +205,6 @@ def test_control_panel_ui_and_makefile_agent_support():
     assert 'id="tabBtnOpenshell"' in html
     assert "/api/openshell/denied" in js
     assert "/api/telemetry/summary" in js
+    assert "tempAllowDomain" not in js, "存在しない tempAllowDomain 呼び出しが残っています"
+    assert 'data-mins="15" onclick="handleQuickAllow(this)"' in js
     assert "AGENT ?=" in makefile
