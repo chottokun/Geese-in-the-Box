@@ -68,6 +68,7 @@ CREATE_ARGS=(
     --name "${SANDBOX_NAME}"
     --from "${IMAGE_NAME}"
     --policy "${POLICY_TMP}"
+    --env HOME=/home/sandboxuser
 )
 
 if [ "${USE_GPU}" = "1" ] || [ "${USE_GPU}" = "true" ]; then

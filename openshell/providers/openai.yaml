@@ -34,3 +34,4 @@ binaries:
 - /usr/bin/node
 - /home/sandboxuser/.local/bin/hermes
 - /usr/bin/python3
+- /usr/local/lib/node_modules/@opencode/cli/bin/opencode.exe
