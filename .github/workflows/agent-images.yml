@@ -7,9 +7,7 @@ on:
       - 'goose/**'
       - 'docker/**'
       - 'bin/start-*.sh'
-      - 'bin/test-egress.sh'
-      - 'bin/lib/**'
-      - 'docker-compose.yml'
+      - 'profiles/**'
       - '.github/workflows/agent-images.yml'
   pull_request:
     branches: [ main ]
@@ -17,9 +15,7 @@ on:
       - 'goose/**'
       - 'docker/**'
       - 'bin/start-*.sh'
-      - 'bin/test-egress.sh'
-      - 'bin/lib/**'
-      - 'docker-compose.yml'
+      - 'profiles/**'
       - '.github/workflows/agent-images.yml'
   workflow_dispatch:
     inputs:
@@ -55,18 +51,23 @@ jobs:
         include:
           - name: goose-agent
             dockerfile: goose/Dockerfile
+            target: cli
             smoke_cmd: goose --version
           - name: opencode-agent
             dockerfile: docker/Dockerfile.opencode
+            target: cli
             smoke_cmd: opencode --version
           - name: openclaw-agent
             dockerfile: docker/Dockerfile.openclaw
+            target: cli
             smoke_cmd: openclaw --version
           - name: dsh-agent
             dockerfile: docker/Dockerfile.dsh
+            target: cli
             smoke_cmd: dsh --version
           - name: hermes-agent
             dockerfile: docker/Dockerfile.hermes
+            target: cli
             smoke_cmd: /home/sandboxuser/.local/bin/hermes --version
           - name: freehand-agent
             dockerfile: docker/Dockerfile.freehand

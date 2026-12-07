@@ -39,32 +39,6 @@ def _create_mock_repo(tmp_path: Path) -> Path:
         "FROM debian:bookworm-slim\nARG HERMES_VERSION=main\n",
         encoding="utf-8",
     )
-    (tmp_path / "docker-compose.yml").write_text(
-        (
-            "services:\n"
-            "  goose-agent:\n"
-            "    build:\n"
-            "      args:\n"
-            "        GOOSE_VERSION: ${GOOSE_VERSION:-1.59.1}\n"
-            "  opencode:\n"
-            "    build:\n"
-            "      args:\n"
-            "        OPENCODE_VERSION: ${OPENCODE_VERSION:-2.3.0}\n"
-            "  openclaw:\n"
-            "    build:\n"
-            "      args:\n"
-            "        OPENCLAW_VERSION: ${OPENCLAW_VERSION:-latest}\n"
-            "  dsh:\n"
-            "    build:\n"
-            "      args:\n"
-            "        DSH_VERSION: ${DSH_VERSION:-dsh-v0.2.2-rc.3}\n"
-            "  hermes:\n"
-            "    build:\n"
-            "      args:\n"
-            "        HERMES_VERSION: ${HERMES_VERSION:-main}\n"
-        ),
-        encoding="utf-8",
-    )
     (tmp_path / ".env.example").write_text(
         (
             "GOOSE_VERSION=1.59.1\n"
@@ -159,16 +133,12 @@ def test_apply_updates_rewrites_files_in_tmp_repo(tmp_path: Path):
     assert set(changed) == {
         "goose/Dockerfile",
         "docker/Dockerfile.dsh",
-        "docker-compose.yml",
         ".env.example",
     }
     assert "ARG GOOSE_VERSION=1.60.0" in (repo / "goose" / "Dockerfile").read_text(encoding="utf-8")
     assert "ARG DSH_VERSION=dsh-v0.2.2" in (repo / "docker" / "Dockerfile.dsh").read_text(encoding="utf-8")
     assert "ARG OPENCODE_VERSION=2.3.0" in (repo / "docker" / "Dockerfile.opencode").read_text(encoding="utf-8")
     assert "ARG OPENCLAW_VERSION=latest" in (repo / "docker" / "Dockerfile.openclaw").read_text(encoding="utf-8")
-    compose_text = (repo / "docker-compose.yml").read_text(encoding="utf-8")
-    assert "${GOOSE_VERSION:-1.60.0}" in compose_text
-    assert "${DSH_VERSION:-dsh-v0.2.2}" in compose_text
     env_text = (repo / ".env.example").read_text(encoding="utf-8")
     assert "GOOSE_VERSION=1.60.0" in env_text
     assert "DSH_VERSION=dsh-v0.2.2" in env_text

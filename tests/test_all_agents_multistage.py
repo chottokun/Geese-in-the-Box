@@ -13,30 +13,25 @@ AGENT_DOCKERFILES = {
 }
 
 FORBIDDEN_IN_CLI_STAGE = (
+    "FROM cli AS gui",
     "xfce4",
     "x11vnc",
     "novnc",
     "fcitx5",
     "chromium",
     "firefox-esr",
+    "desktop-" + "common",
     ".deb",
 )
 
 
-def test_all_6_dockerfiles_have_clean_cli_and_gui_stages():
+def test_all_6_dockerfiles_are_slim_single_cli_stage():
     for agent, rel in AGENT_DOCKERFILES.items():
         text = (REPO_ROOT / rel).read_text(encoding="utf-8")
         assert "AS cli" in text, f"{rel} に AS cli ステージがありません"
-        assert "FROM cli AS gui" in text, f"{rel} に FROM cli AS gui ステージがありません"
-
-        cli_part, gui_part = text.split("FROM cli AS gui", 1)
-        cli_code = "\n".join(line for line in cli_part.splitlines() if not line.lstrip().startswith("#"))
+        code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
         for token in FORBIDDEN_IN_CLI_STAGE:
-            assert token not in cli_code, f"{agent} ({rel}) の cli ステージに GUI 依存 '{token}' が混入しています"
-
-        assert "COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh" in gui_part, (
-            f"{agent} ({rel}) の gui ステージに desktop-common.sh が内包されていません"
-        )
+            assert token not in code, f"{agent} ({rel}) に GUI 依存 '{token}' が残っています"
 
 
 def test_build_verified_image_supports_all_6_agents_dry_run():

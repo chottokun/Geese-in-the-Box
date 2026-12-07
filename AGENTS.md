@@ -2,7 +2,8 @@
 # このファイルは本リポジトリで作業する AI エージェントに対する共通作業ルール・指示を定義します。
 
 ## プロジェクト概要
-- 本プロジェクト（Geese-in-the-Box）は、AI エージェント（Goose 等）の安全な隔離環境（Docker internal ネットワーク + Squid フォワードプロキシ）を提供するサンドボックスです。
+- 本プロジェクト（Geese-in-the-Box v2）は、AI エージェント（FreeHand / Goose / OpenCode / OpenClaw / dsh / Hermes）向けの軽量 CLI イメージと NVIDIA OpenShell（Landlock / L7 ポリシー / Provider 境界注入）による隔離実行基盤です。
+- 旧 Docker Compose + Squid + Nginx + noVNC 構成は `v1-docker-squid` タグに凍結保存されています。
 
 ## コーディング・作業ルール
 1. **言語設定**: 全ての応答・コードコメント・コミットメッセージ・ドキュメントは日本語を使用してください。

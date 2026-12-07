@@ -12,9 +12,7 @@
       <div class="title-area">
         <h1 id="appTitle">🎛️ Geese-in-the-Box コントロールパネル</h1>
         <div class="header-nav-links">
-          <a class="nav-ext-link" id="navReport" href="/report/" target="_blank">📊 監査レポート</a>
-          <a class="nav-ext-link" id="navVnc" href="/vnc.html" target="_blank">🖥️ noVNC 操作</a>
-          <a class="nav-ext-link" id="dozzleLink" href="#" target="_blank"><span id="navDozzle">📜 Dozzle ログ</span></a>
+          <a class="nav-ext-link" id="navReport" href="/metrics" target="_blank">📊 Prometheus Metrics</a>
         </div>
       </div>
       <div class="header-status">
@@ -137,7 +135,6 @@
         <div class="card-title">
           <span id="titleWhitelist">📋 ドメインホワイトリスト管理 (whitelist.txt)</span>
           <div>
-            <button id="btnReloadSquid" class="btn btn-secondary" onclick="reloadSquidConfig()">🔄 Squid 再設定 (reconfigure)</button>
             <button id="btnReloadWL" class="btn btn-secondary" onclick="loadWhitelist()"><span class="btnReloadText">🔄 再読み込み</span></button>
           </div>
         </div>

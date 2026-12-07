@@ -7,8 +7,7 @@ from pydantic import BaseModel, Field
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
-from app.backend import OpenShellBackend, get_control_backend_mode
-from app.squid_service import reconfigure_squid
+from app.backend import OpenShellBackend
 from app.temp_whitelist import (
     get_temp_domains_info,
     register_temp_domain,
@@ -94,16 +93,7 @@ def add_domain(body: AddDomainRequest, request: Request):
     items.append({"domain": domain, "enabled": True})
     write_whitelist_items(items, headers)
 
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        reconfig_ok, reconfig_msg = reconfigure_squid()
-    elif mode == "openshell":
-        reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
-    else:
-        sq_ok, sq_msg = reconfigure_squid()
-        os_ok, os_msg = OpenShellBackend().allow_domain(domain)
-        reconfig_ok = sq_ok and os_ok
-        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
 
     log_control_operation(
         action="whitelist_add",
@@ -117,7 +107,7 @@ def add_domain(body: AddDomainRequest, request: Request):
         "message": "domain_added",
         "message_ja": f"ドメイン '{domain}' を追加しました。",
         "message_en": f"Domain '{domain}' added.",
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }
 
 
@@ -140,16 +130,7 @@ def add_temporary_domain(body: AddTempDomainRequest, request: Request):
         write_whitelist_items(items, headers)
 
     temp_record = register_temp_domain(domain, duration, client_ip)
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        reconfig_ok, reconfig_msg = reconfigure_squid()
-    elif mode == "openshell":
-        reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
-    else:
-        sq_ok, sq_msg = reconfigure_squid()
-        os_ok, os_msg = OpenShellBackend().allow_domain(domain)
-        reconfig_ok = sq_ok and os_ok
-        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
 
     log_control_operation(
         action="whitelist_temporary_add",
@@ -164,7 +145,7 @@ def add_temporary_domain(body: AddTempDomainRequest, request: Request):
         "message": "temp_domain_added",
         "message_ja": f"ドメイン '{domain}' を {duration} 分間一時許可しました。",
         "message_en": f"Temporarily whitelisted '{domain}' for {duration} minutes.",
-        "squid_reloaded": reconfig_ok,
+        "policy_applied": reconfig_ok,
         "temporary_info": temp_record
     }
 
@@ -182,16 +163,7 @@ def delete_domain(domain: str, request: Request):
 
     write_whitelist_items(new_items, headers)
     remove_temp_domain(domain)
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        reconfig_ok, reconfig_msg = reconfigure_squid()
-    elif mode == "openshell":
-        reconfig_ok, reconfig_msg = OpenShellBackend().remove_domain(domain)
-    else:
-        sq_ok, sq_msg = reconfigure_squid()
-        os_ok, os_msg = OpenShellBackend().remove_domain(domain)
-        reconfig_ok = sq_ok and os_ok
-        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    reconfig_ok, reconfig_msg = OpenShellBackend().remove_domain(domain)
 
     log_control_operation(
         action="whitelist_delete",
@@ -205,7 +177,7 @@ def delete_domain(domain: str, request: Request):
         "message": "domain_deleted",
         "message_ja": f"ドメイン '{domain}' を削除しました。",
         "message_en": f"Domain '{domain}' deleted.",
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }
 
 
@@ -226,7 +198,10 @@ def toggle_domain(domain: str, body: ToggleDomainRequest, request: Request):
         raise HTTPException(status_code=404, detail=f"domain_not_found:{domain}")
 
     write_whitelist_items(items, headers)
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    if body.enabled:
+        reconfig_ok, reconfig_msg = OpenShellBackend().allow_domain(domain)
+    else:
+        reconfig_ok, reconfig_msg = OpenShellBackend().remove_domain(domain)
 
     state_str = "有効化" if body.enabled else "無効化"
     log_control_operation(
@@ -246,28 +221,28 @@ def toggle_domain(domain: str, body: ToggleDomainRequest, request: Request):
         "message": msg_key,
         "message_ja": msg_ja,
         "message_en": msg_en,
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }
 
 
 @router.post("/reload", dependencies=[Depends(get_current_user)])
-def reload_squid_config(request: Request):
+def reload_policy_config(request: Request):
     client_ip = request.client.host if request.client else "unknown"
-    reconfig_ok, reconfig_msg = reconfigure_squid()
+    reconfig_ok, reconfig_msg = OpenShellBackend().unblock_all()
 
     log_control_operation(
         action="whitelist_reload",
-        details=f"Squid 手動設定再読み込み: {reconfig_msg}",
+        details=f"OpenShell ベースポリシー再適用: {reconfig_msg}",
         client_ip=client_ip
     )
 
-    msg_ja = "Squid 設定を再読み込みしました。" if reconfig_ok else "Squid 設定の再読み込みに失敗しました。"
-    msg_en = "Squid configuration reloaded successfully." if reconfig_ok else "Failed to reload Squid configuration."
+    msg_ja = "OpenShell ポリシーを再適用しました。" if reconfig_ok else "OpenShell ポリシーの再適用に失敗しました。"
+    msg_en = "OpenShell policy re-applied." if reconfig_ok else "Failed to re-apply OpenShell policy."
 
     return {
         "status": "ok" if reconfig_ok else "error",
         "message": reconfig_msg,
         "message_ja": msg_ja,
         "message_en": msg_en,
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }
