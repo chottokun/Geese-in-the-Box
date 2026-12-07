@@ -81,7 +81,7 @@ help:
 	@echo "   make upgrade-all     : 全エージェントイメージのアップグレード"
 	@echo ""
 	@echo " [v2 検証済みビルド・監査]"
-	@echo "   make build-verified  : プロファイル指定の検証済み FreeHand イメージビルド (PROFILE=minimal TARGET=cli)"
+	@echo "   make build-verified  : プロファイル指定の検証済みイメージビルド (AGENT=freehand PROFILE=minimal TARGET=cli)"
 	@echo "   make audit-workspace : ワークスペース事後監査の実行"
 	@echo "=========================================================="
 
@@ -385,13 +385,14 @@ clean:
 # v2 検証済みビルド・ワークスペース事後監査
 # ==========================================
 
+AGENT ?=
 PROFILE ?= minimal
 TARGET ?= cli
 DRY_RUN ?= 0
 
 # プロファイル検証済みイメージのビルド
 build-verified:
-	@./bin/build-verified-image.sh --profile "$(PROFILE)" --target "$(TARGET)" $(if $(filter 1 true TRUE,$(DRY_RUN)),--dry-run,)
+	@./bin/build-verified-image.sh $(if $(AGENT),--agent "$(AGENT)",) --profile "$(PROFILE)" --target "$(TARGET)" $(if $(filter 1 true TRUE,$(DRY_RUN)),--dry-run,)
 
 # ワークスペースの事後監査 (Git hook / config / シークレット漏洩検査)
 audit-workspace:

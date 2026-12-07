@@ -150,6 +150,38 @@ For machine learning workflows or tasks requiring CUDA acceleration, you can sel
 
 ---
 
+## 🧩 v2 Features: Slim Builds, Workspace Audit & OpenShell 0.1.11
+
+While preserving the existing Docker Compose stack (Squid + Nginx / noVNC desktop), you can use the following v2 capabilities:
+
+- **Role Separation**:
+  - **GUI / noVNC Virtual Desktop**: Use the existing Docker Compose targets (`make gui`, `make run-*-gui`).
+  - **CLI / Loopback Web UI (`--expose`) / Strict Sandbox**: Use OpenShell 0.1.11 or Slim CLI builds.
+- **Verified Slim Build (all 6 agents)**:
+  ```bash
+  make build-verified AGENT=freehand PROFILE=minimal TARGET=cli
+  # Or invoke the builder directly
+  ./bin/build-verified-image.sh --agent freehand --profile minimal --target cli
+  ```
+- **Post-Session Workspace Audit**:
+  ```bash
+  make audit-workspace
+  ```
+  Detects non-sample `.git/hooks`, dangerous `.git/config` directives, and raw secret leaks.
+- **OpenShell 0.1.11 Operations**:
+  - See [openshell/gateway.toml.example](openshell/gateway.toml.example) (Schema Version 2) for gateway configuration.
+  - When using Provider boundary injection, import the matching provider profile via `openshell profile` beforehand.
+  - Launch agents (with `EXPOSE_WEB=1` exposing `http://default--<sandbox>.openshell.localhost:<port>/`) and run E2E checks:
+    ```bash
+    EXPOSE_WEB=1 ./openshell/run-agent.sh dsh
+    ./openshell/verify-e2e.sh
+    ```
+- **FreeHand Metering & Budget Guard**:
+  - Control Panel ingests only numeric fields from `kind == "model_call"` via `POST /api/telemetry/freehand` and `FREEHAND_JOURNAL_PATH`, exposing Prometheus metrics at `GET /metrics` (unauthenticated by default; set `METRICS_REQUIRE_AUTH=true` to require auth).
+  - Supports automatic killswitch via `SESSION_COST_BUDGET_USD` or `SESSION_TOKEN_BUDGET` (including `cost_usd: null` local LLM fallback) with `AUTO_KILLSWITCH_ON_BUDGET=true`.
+
+---
+
 ## 🛡️ Security Boundaries
 
 ### 🟢 Guarantees

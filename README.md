@@ -151,6 +151,38 @@ GUI エージェントの動作を視覚的に確認・介入できるブラウ�
 
 ---
 
+## 🧩 v2 機能: Slim ビルド・事後監査・OpenShell 0.1.11 運用
+
+現行の Docker Compose（Squid + Nginx / noVNC 仮想デスクトップ）を維持したまま、用途に応じて以下を併用できます。
+
+- **役割分担**:
+  - **GUI / noVNC 仮想デスクトップ**: 現行 Docker Compose（`make gui`, `make run-*-gui`）を使用します。
+  - **CLI / ループバック Web UI (`--expose`) / 厳格サンドボックス**: OpenShell 0.1.11 または Slim CLI ビルドを使用します。
+- **検証済み Slim ビルド（全 6 エージェント対応）**:
+  ```bash
+  make build-verified AGENT=freehand PROFILE=minimal TARGET=cli
+  # または直接スクリプトを実行
+  ./bin/build-verified-image.sh --agent freehand --profile minimal --target cli
+  ```
+- **ワークスペース事後監査**:
+  ```bash
+  make audit-workspace
+  ```
+  非サンプルの `.git/hooks`、危険な `.git/config`、生シークレット漏洩を検査します。
+- **OpenShell 0.1.11 運用**:
+  - Gateway 設定例は [openshell/gateway.toml.example](openshell/gateway.toml.example)（Schema Version 2）を参照してください。
+  - Provider 境界注入を利用する場合は、事前に `openshell profile` でプロバイダプロファイルをインポートしてください。
+  - 起動・Web UI 直結（`EXPOSE_WEB=1` で `http://default--<sandbox>.openshell.localhost:<port>/` 公開）および E2E 検証:
+    ```bash
+    EXPOSE_WEB=1 ./openshell/run-agent.sh dsh
+    ./openshell/verify-e2e.sh
+    ```
+- **FreeHand メータリング & 予算ガード**:
+  - Control Panel は `POST /api/telemetry/freehand` および `FREEHAND_JOURNAL_PATH` から `kind == "model_call"` の数値項目のみを取り込み、`GET /metrics`（Prometheus 形式、既定無認証・`METRICS_REQUIRE_AUTH=true` で認証必須化可）を提供します。
+  - `SESSION_COST_BUDGET_USD` または `SESSION_TOKEN_BUDGET`（`cost_usd: null` 時はトークン上限で評価）と `AUTO_KILLSWITCH_ON_BUDGET=true` で自動キルスイッチが動作します。
+
+---
+
 ## 🛡️ セキュリティ境界 (Security Boundaries)
 
 ### 🟢 保証すること (Guarantees)

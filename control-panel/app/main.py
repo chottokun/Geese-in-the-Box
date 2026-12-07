@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from app.audit import router as audit_router
 from app.auth import router as auth_router
 from app.killswitch import router as killswitch_router
+from app.telemetry import router as telemetry_router
 from app.temp_whitelist import (
     check_and_expire_temp_domains,
     temp_whitelist_watcher_loop,
@@ -70,6 +71,7 @@ app.include_router(auth_router)
 app.include_router(killswitch_router)
 app.include_router(whitelist_router)
 app.include_router(audit_router)
+app.include_router(telemetry_router)
 
 # Mount static files directory
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")

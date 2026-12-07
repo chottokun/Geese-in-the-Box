@@ -14,6 +14,15 @@ const translations = {
     tabBtnDashboard: "📊 監査ダッシュボード",
     tabBtnNetwork: "🔒 通信制御 (キルスイッチ・WL)",
     tabBtnAudit: "📋 操作ログ",
+    tabBtnOpenshell: "🛡️ OpenShell / テレメトリ",
+    lblFhCalls: "FreeHand 呼び出し数",
+    lblFhTokens: "累計トークン (In+Out)",
+    lblFhCost: "累計コスト (USD)",
+    lblFhBudget: "予算ステータス",
+    titleOpenshellDenied: "🛡️ OpenShell 遮断 (DENIED) ログ",
+    noOpenshellDenied: "OpenShell 遮断ログはありません",
+    budgetOk: "OK",
+    budgetExceeded: "上限超過",
     lblTotalReq: "総リクエスト数",
     lblAllowedReq: "許可リクエスト (ALLOWED)",
     lblDeniedReq: "遮断リクエスト (DENIED)",
@@ -95,6 +104,15 @@ const translations = {
     tabBtnDashboard: "📊 Audit Dashboard",
     tabBtnNetwork: "🔒 Traffic Control (Killswitch/WL)",
     tabBtnAudit: "📋 Operation Audit",
+    tabBtnOpenshell: "🛡️ OpenShell / Telemetry",
+    lblFhCalls: "FreeHand Calls",
+    lblFhTokens: "Total Tokens (In+Out)",
+    lblFhCost: "Total Cost (USD)",
+    lblFhBudget: "Budget Status",
+    titleOpenshellDenied: "🛡️ OpenShell Denied Logs",
+    noOpenshellDenied: "No OpenShell denied logs found.",
+    budgetOk: "OK",
+    budgetExceeded: "EXCEEDED",
     lblTotalReq: "Total Requests",
     lblAllowedReq: "Allowed Requests (ALLOWED)",
     lblDeniedReq: "Denied Requests (DENIED)",
@@ -219,6 +237,12 @@ function updateStaticLabels() {
   if (el("tabBtnDashboard")) el("tabBtnDashboard").innerText = t("tabBtnDashboard");
   if (el("tabBtnNetwork")) el("tabBtnNetwork").innerText = t("tabBtnNetwork");
   if (el("tabBtnAudit")) el("tabBtnAudit").innerText = t("tabBtnAudit");
+  if (el("tabBtnOpenshell")) el("tabBtnOpenshell").innerText = t("tabBtnOpenshell");
+  if (el("lblFhCalls")) el("lblFhCalls").innerText = t("lblFhCalls");
+  if (el("lblFhTokens")) el("lblFhTokens").innerText = t("lblFhTokens");
+  if (el("lblFhCost")) el("lblFhCost").innerText = t("lblFhCost");
+  if (el("lblFhBudget")) el("lblFhBudget").innerText = t("lblFhBudget");
+  if (el("titleOpenshellDenied")) el("titleOpenshellDenied").innerText = t("titleOpenshellDenied");
 
   if (el("lblTotalReq")) el("lblTotalReq").innerText = t("lblTotalReq");
   if (el("lblAllowedReq")) el("lblAllowedReq").innerText = t("lblAllowedReq");
@@ -376,6 +400,7 @@ function switchTab(tabName) {
   if (tabName === "dashboard") loadDashboard();
   if (tabName === "network") { loadKillswitchStatus(); loadWhitelist(); }
   if (tabName === "audit") loadOperationAudit();
+  if (tabName === "openshell") loadOpenshellAndTelemetry();
 }
 
 // Data Initialization
@@ -689,12 +714,57 @@ async function loadOperationAudit() {
   }
 }
 
+// OpenShell Denied Logs & FreeHand Telemetry
+async function loadOpenshellAndTelemetry() {
+  try {
+    const summary = await apiCall("/api/telemetry/summary");
+    if (document.getElementById("statFhCalls")) {
+      document.getElementById("statFhCalls").innerText = summary.total_calls ?? 0;
+      document.getElementById("statFhTokens").innerText = summary.total_tokens ?? 0;
+      document.getElementById("statFhCost").innerText = `$${Number(summary.total_cost_usd || 0).toFixed(4)}`;
+      const bEl = document.getElementById("statFhBudget");
+      bEl.innerText = summary.budget_exceeded ? t("budgetExceeded") : t("budgetOk");
+      bEl.style.color = summary.budget_exceeded ? "#f85149" : "#3fb950";
+    }
+  } catch (err) {
+    console.error("Telemetry load failed:", err);
+  }
+
+  try {
+    const data = await apiCall("/api/openshell/denied?limit=50");
+    const tbody = document.getElementById("openshellDeniedTable");
+    if (!tbody) return;
+    const logs = data.logs || [];
+    if (logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-secondary);">${escapeHtml(t("noOpenshellDenied"))}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = logs.map(item => `
+      <tr>
+        <td>${escapeHtml(item.timestamp || "-")}</td>
+        <td><code>${escapeHtml(item.event_type || "-")}</code></td>
+        <td><code>${escapeHtml(item.binary || "-")}</code></td>
+        <td><code>${escapeHtml(item.domain || "-")}</code></td>
+        <td>${escapeHtml(item.reason || "-")}</td>
+        <td>
+          ${item.domain ? `<button class="btn btn-secondary" style="padding:2px 8px; font-size:11px;" data-domain="${escapeHtml(item.domain)}" data-mins="15" onclick="handleQuickAllow(this)">${escapeHtml(t("btnTemp15m"))}</button>` : "-"}
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    console.error("OpenShell denied logs load failed:", err);
+  }
+}
+
 // Auto refresh every 30 seconds
 setInterval(() => {
   if (isAuthenticated || !isAuthEnabled) {
     loadKillswitchStatus();
     if (document.getElementById("tab-dashboard").classList.contains("active")) {
       loadDashboard();
+    }
+    if (document.getElementById("tab-openshell") && document.getElementById("tab-openshell").classList.contains("active")) {
+      loadOpenshellAndTelemetry();
     }
   }
 }, 30000);
