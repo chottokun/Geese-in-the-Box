@@ -13,7 +13,6 @@ workspace/*
 # Goose設定（ローカル固有）
 config/*
 !config/.gitkeep
-!config/llm-pricing.json
 !config/ports.env
 !config/dsh/
 !config/hermes/

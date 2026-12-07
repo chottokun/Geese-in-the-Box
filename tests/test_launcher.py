@@ -57,3 +57,15 @@ def test_build_command_management_targets():
 def test_build_command_invalid_action_raises():
     with pytest.raises(ValueError):
         launcher.build_command("run_goose_gui")
+
+
+def test_build_command_with_provider():
+    env_local, cmd_local = launcher.build_command("run_freehand_cli", provider="local-openai")
+    assert env_local["OPENSHELL_PROVIDER"] == "local-openai"
+    assert cmd_local == ["make", "openshell-run"]
+
+    env_none, _ = launcher.build_command("run_freehand_cli", provider="none")
+    assert "OPENSHELL_PROVIDER" not in env_none
+
+    env_unset, _ = launcher.build_command("run_freehand_cli", provider=None)
+    assert "OPENSHELL_PROVIDER" not in env_unset

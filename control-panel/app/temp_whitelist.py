@@ -1,12 +1,14 @@
 import asyncio
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from app import storage
 from app.audit import log_control_operation
 from app.backend import OpenShellBackend
 
-DATA_DIR = os.getenv("DATA_DIR", "/app/data")
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
+DATA_DIR = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
 TEMP_WHITELIST_FILE = os.path.join(DATA_DIR, ".temp_whitelist.json")
 WHITELIST_FILE = os.path.join(DATA_DIR, "whitelist.txt")
 
@@ -34,7 +36,7 @@ def remove_temp_domain(domain: str) -> None:
 
 
 def check_and_expire_temp_domains(reconfigure: bool = True) -> list[str]:
-    """期限切れドメインを検出し、whitelist.txt から削除して Squid を再読み込み"""
+    """期限切れドメインを検出し、whitelist.txt と OpenShell ポリシーから削除する"""
     now = datetime.now(timezone.utc)
     data = storage.load_temp_data(TEMP_WHITELIST_FILE)
     expired_domains = []

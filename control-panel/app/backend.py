@@ -8,7 +8,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+import yaml
+
 from app.ocsf_parser import parse_ocsf_lines
+
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
 
 
 def _sanitize_rule_name(domain: str) -> str:
@@ -90,18 +94,42 @@ class OpenShellBackend:
         args = ["policy", "update", self.sandbox_name, "--remove-rule", rname, "--wait"]
         return self._run(args)
 
+    def _resolve_base_policy_path(self) -> str:
+        if self.base_policy_path and Path(self.base_policy_path).is_file():
+            return self.base_policy_path
+        data_dir = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
+        fallback = Path(data_dir) / f"last-policy-{self.sandbox_name}.yaml"
+        if fallback.is_file():
+            return str(fallback)
+        return ""
+
     def block_all(self) -> tuple[bool, str]:
-        """全通信遮断ポリシー (network_policies 空) を適用する。"""
-        lockdown_yaml = (
-            "version: 1\n"
-            "filesystem_policy:\n"
-            "  include_workdir: true\n"
-            "  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log]\n"
-            "  read_write: [/workspace, /tmp, /dev/null]\n"
-            "landlock:\n"
-            "  compatibility: best_effort\n"
-            "network_policies: {}\n"
-        )
+        """全通信遮断ポリシー (filesystem_policy を維持しつつ network_policies を空) を適用する。"""
+        base_path = self._resolve_base_policy_path()
+        if base_path:
+            try:
+                pol_data = yaml.safe_load(Path(base_path).read_text(encoding="utf-8")) or {}
+                if isinstance(pol_data, dict):
+                    pol_data["network_policies"] = {}
+                    lockdown_yaml = yaml.safe_dump(pol_data, sort_keys=False, allow_unicode=True)
+                else:
+                    lockdown_yaml = ""
+            except Exception:
+                lockdown_yaml = ""
+        else:
+            lockdown_yaml = ""
+
+        if not lockdown_yaml:
+            lockdown_yaml = (
+                "version: 1\n"
+                "filesystem_policy:\n"
+                "  include_workdir: true\n"
+                "  read_only: [/bin, /usr, /lib, /proc, /dev/urandom, /etc, /var/log]\n"
+                "  read_write: [/workspace, /tmp, /dev/null]\n"
+                "landlock:\n"
+                "  compatibility: best_effort\n"
+                "network_policies: {}\n"
+            )
         tmp_path: Path | None = None
         try:
             with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False, encoding="utf-8") as fp:
@@ -113,10 +141,11 @@ class OpenShellBackend:
                 tmp_path.unlink(missing_ok=True)
 
     def unblock_all(self) -> tuple[bool, str]:
-        """ベースポリシーが指定されていれば復元する。"""
-        if not self.base_policy_path:
-            return False, "OPENSHELL_BASE_POLICY が未設定のため元ポリシーを自動復元できません。"
-        return self._run(["policy", "set", self.sandbox_name, "--policy", self.base_policy_path])
+        """ベースポリシーが指定されているか、last-policy が存在すれば復元する。"""
+        policy_path = self._resolve_base_policy_path()
+        if not policy_path:
+            return False, "OPENSHELL_BASE_POLICY および data/last-policy-*.yaml が未設定のため元ポリシーを自動復元できません。"
+        return self._run(["policy", "set", self.sandbox_name, "--policy", policy_path])
 
     def get_denied_logs(self, limit: int = 50) -> list[dict[str, str | int | None]]:
         """openshell logs から DENIED 行を抽出して返す。"""

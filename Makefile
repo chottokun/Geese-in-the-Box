@@ -15,6 +15,7 @@ DRY_RUN ?= 0
 USE_GPU ?= 0
 EXPOSE_WEB ?= 0
 POLICY_PROFILE ?= default
+OPENSHELL_PROVIDER ?=
 CONTROL_HOST ?= 127.0.0.1
 CONTROL_PORT ?= 8000
 
@@ -30,6 +31,7 @@ help:
 	@echo " [オプション]"
 	@echo "   AGENT=<name>            : 対象エージェント (goose|opencode|openclaw|dsh|hermes|freehand)"
 	@echo "   POLICY_PROFILE=default|dev"
+	@echo "   OPENSHELL_PROVIDER=<name> : 境界注入プロバイダ (openai|anthropic|gemini|openrouter|local-openai)"
 	@echo "   USE_GPU=1               : NVIDIA GPU パススルー有効化"
 	@echo "   EXPOSE_WEB=1            : ループバック Web UI 公開 (--expose)"
 	@echo ""
@@ -56,7 +58,7 @@ control:
 	uv run --project . uvicorn app.main:app --app-dir control-panel --host "$(CONTROL_HOST)" --port "$(CONTROL_PORT)"
 
 openshell-run:
-	USE_GPU="$(USE_GPU)" EXPOSE_WEB="$(EXPOSE_WEB)" POLICY_PROFILE="$(POLICY_PROFILE)" DRY_RUN="$(DRY_RUN)" ./openshell/run-agent.sh "$(AGENT)"
+	USE_GPU="$(USE_GPU)" EXPOSE_WEB="$(EXPOSE_WEB)" POLICY_PROFILE="$(POLICY_PROFILE)" OPENSHELL_PROVIDER="$(OPENSHELL_PROVIDER)" DRY_RUN="$(DRY_RUN)" ./openshell/run-agent.sh "$(AGENT)"
 
 openshell-validate:
 	uv run --with pyyaml python openshell/validate-policy.py

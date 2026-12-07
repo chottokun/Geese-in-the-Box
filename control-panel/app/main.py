@@ -10,6 +10,7 @@ from app.audit import router as audit_router
 from app.auth import router as auth_router
 from app.killswitch import router as killswitch_router
 from app.telemetry import router as telemetry_router
+from app.telemetry import telemetry_budget_watcher_loop
 from app.temp_whitelist import (
     check_and_expire_temp_domains,
     temp_whitelist_watcher_loop,
@@ -27,13 +28,16 @@ async def lifespan(app: FastAPI):
 
     # バックグラウンド監視タスク開始
     watcher_task = asyncio.create_task(temp_whitelist_watcher_loop())
+    telemetry_watcher_task = asyncio.create_task(telemetry_budget_watcher_loop())
     yield
     # 終了時: タスクキャンセル
     watcher_task.cancel()
-    try:
-        await watcher_task
-    except asyncio.CancelledError:
-        pass
+    telemetry_watcher_task.cancel()
+    for task in (watcher_task, telemetry_watcher_task):
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
 
 app = FastAPI(
     title="Geese-in-the-Box Control Panel API",

@@ -1,6 +1,7 @@
 import json
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
 
@@ -8,7 +9,8 @@ from app.auth import get_current_user
 
 router = APIRouter(prefix="/api", tags=["audit"])
 
-LOGS_DIR = os.getenv("LOGS_DIR", "/app/logs")
+_DEFAULT_LOGS_DIR = str(Path(__file__).resolve().parents[2] / "logs")
+LOGS_DIR = os.getenv("LOGS_DIR", _DEFAULT_LOGS_DIR)
 AUDIT_FILE = os.path.join(LOGS_DIR, "control-panel-audit.json")
 SQUID_LOG_FILE = os.path.join(LOGS_DIR, "squid/access.json")
 STATUS_FILE = os.path.join(LOGS_DIR, "report/api/status.json")

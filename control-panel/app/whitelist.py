@@ -1,5 +1,6 @@
 import os
 import re
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -27,7 +28,8 @@ def validate_domain_format(domain: str) -> None:
 
 router = APIRouter(prefix="/api/whitelist", tags=["whitelist"])
 
-DATA_DIR = os.getenv("DATA_DIR", "/app/data")
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
+DATA_DIR = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
 WHITELIST_FILE = os.path.join(DATA_DIR, "whitelist.txt")
 
 

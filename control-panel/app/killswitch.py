@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from fastapi import APIRouter, Depends, Request
 
@@ -10,7 +11,8 @@ from app.backend import OpenShellBackend
 
 router = APIRouter(prefix="/api/killswitch", tags=["killswitch"])
 
-DATA_DIR = os.getenv("DATA_DIR", "/app/data")
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
+DATA_DIR = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
 WHITELIST_FILE = os.path.join(DATA_DIR, "whitelist.txt")
 BACKUP_FILE = os.path.join(DATA_DIR, ".whitelist.txt.bak")
 
