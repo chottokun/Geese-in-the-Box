@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -16,6 +18,9 @@ from app.auth import get_current_user
 from app.backend import OpenShellBackend
 
 router = APIRouter(tags=["telemetry"])
+
+logger = logging.getLogger("control-panel")
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
 
 # 許可する model_call トップレベルキーのみ（本文・コマンド出力は構造上除外）
 _MODEL_CALL_EVENTS: list[dict[str, Any]] = []
@@ -118,7 +123,7 @@ def _get_budget_config() -> tuple[float, int, bool]:
 
 
 def _trigger_auto_killswitch(reason: str) -> None:
-    data_dir = os.getenv("DATA_DIR", "/app/data")
+    data_dir = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
     whitelist_file = os.path.join(data_dir, "whitelist.txt")
     backup_file = os.path.join(data_dir, ".whitelist.txt.bak")
 
@@ -247,3 +252,23 @@ def get_prometheus_metrics(request: Request, cp_session: str | None = Cookie(Non
         f"freehand_budget_exceeded {1 if s['budget_exceeded'] else 0}",
     ]
     return PlainTextResponse("\n".join(lines) + "\n", media_type="text/plain; version=0.0.4; charset=utf-8")
+
+
+async def telemetry_budget_watcher_loop(interval_seconds: float | None = None) -> None:
+    """FREEHAND_JOURNAL_PATH 設定時にバックグラウンドで予算／トークン上限を定期評価する。"""
+    if interval_seconds is None:
+        raw_interval = os.getenv("TELEMETRY_WATCH_INTERVAL_SECONDS", "5.0")
+        try:
+            interval = max(0.1, float(raw_interval))
+        except ValueError:
+            interval = 5.0
+    else:
+        interval = max(0.05, float(interval_seconds))
+
+    while True:
+        try:
+            if os.getenv("FREEHAND_JOURNAL_PATH", "").strip():
+                compute_summary()
+        except Exception as exc:
+            logger.warning("テレメトリ予算監視ループでエラーが発生しました: %s", exc)
+        await asyncio.sleep(interval)

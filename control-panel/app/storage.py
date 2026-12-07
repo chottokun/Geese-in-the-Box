@@ -2,9 +2,11 @@ import json
 import os
 import shutil
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from typing import TypedDict
 
-DATA_DIR = os.getenv("DATA_DIR", "/app/data")
+_DEFAULT_DATA_DIR = str(Path(__file__).resolve().parents[2] / "data")
+DATA_DIR = os.getenv("DATA_DIR", _DEFAULT_DATA_DIR)
 WHITELIST_FILE = os.path.join(DATA_DIR, "whitelist.txt")
 TEMP_WHITELIST_FILE = os.path.join(DATA_DIR, ".temp_whitelist.json")
 BACKUP_FILE = os.path.join(DATA_DIR, ".whitelist.txt.bak")

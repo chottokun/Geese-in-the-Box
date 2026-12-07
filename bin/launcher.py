@@ -35,6 +35,7 @@ def build_command(
     use_gpu: bool = False,
     policy_profile: str = "default",
     dry_run: bool = False,
+    provider: str | None = None,
 ) -> tuple[dict[str, str], list[str]]:
     """選択されたアクションに対応する環境変数とコマンドリストを生成する。"""
     env_updates: dict[str, str] = {}
@@ -49,6 +50,8 @@ def build_command(
         env_updates["POLICY_PROFILE"] = policy_profile
         if expose_web:
             env_updates["EXPOSE_WEB"] = "1"
+        if provider and provider != "none":
+            env_updates["OPENSHELL_PROVIDER"] = provider
         return env_updates, ["make", "openshell-run"]
 
     if action == "control":
@@ -102,6 +105,7 @@ def main() -> None:
 
     use_gpu = False
     policy_profile = "default"
+    provider: str | None = None
     if action in AGENT_ACTIONS:
         use_gpu = bool(questionary.confirm("NVIDIA GPU パススルーを有効にしますか？ (USE_GPU=1)", default=False).ask())
         policy_profile = (
@@ -112,8 +116,27 @@ def main() -> None:
             ).ask()
             or "default"
         )
+        selected_provider = questionary.select(
+            "境界注入プロバイダ (OPENSHELL_PROVIDER) を選択してください:",
+            choices=[
+                questionary.Choice("なし (ベースポリシーのみ)", value="none"),
+                questionary.Choice("openai", value="openai"),
+                questionary.Choice("anthropic", value="anthropic"),
+                questionary.Choice("gemini", value="gemini"),
+                questionary.Choice("openrouter", value="openrouter"),
+                questionary.Choice("local-openai (Ollama 等ローカル閉域)", value="local-openai"),
+            ],
+            default="none",
+        ).ask()
+        if selected_provider and selected_provider != "none":
+            provider = selected_provider
 
-    env_updates, cmd = build_command(action, use_gpu=use_gpu, policy_profile=policy_profile)
+    env_updates, cmd = build_command(
+        action,
+        use_gpu=use_gpu,
+        policy_profile=policy_profile,
+        provider=provider,
+    )
     env = os.environ.copy()
     env.update(env_updates)
 
