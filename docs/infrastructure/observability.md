@@ -24,6 +24,7 @@ tags: ["observability", "ocsf", "opentelemetry", "prometheus", "freehand"]
 - `SESSION_COST_BUDGET_USD`: 累計コスト上限（USD）
 - `SESSION_TOKEN_BUDGET`: 累計トークン上限（`input_tokens + output_tokens`。`cost_usd: null` のローカル LLM 環境でも有効）
 - `AUTO_KILLSWITCH_ON_BUDGET=true`: 超過時に `OpenShellBackend.block_all()` を自動実行
+- `TELEMETRY_WATCH_INTERVAL_SECONDS`（既定 `5.0` 秒）: `FREEHAND_JOURNAL_PATH` 設定時、Control Panel のバックグラウンド監視ループが定期評価するため、ブラウザ UI や Prometheus スクレイプが未接続でも自動遮断が動作します。
 
 ## 4. Prometheus `/metrics` エンドポイント
 `GET /metrics` で `freehand_model_calls_total`, `freehand_input_tokens_total`, `freehand_output_tokens_total`, `freehand_cost_usd_total`, `freehand_budget_exceeded` 等を Prometheus テキスト形式で公開しています。ローカル限定バインド前提で既定は無認証ですが、`METRICS_REQUIRE_AUTH=true` で認証必須へ切り替え可能です。

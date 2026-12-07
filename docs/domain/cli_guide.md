@@ -14,6 +14,7 @@ tags: ["cli", "makefile", "openshell", "operations"]
 | :--- | :--- |
 | `make menu` | インタラクティブ CLI ランチャー（`bin/launcher.py`）の起動 |
 | `make openshell-run AGENT=<name>` | 指定エージェントを OpenShell サンドボックスで起動（既定: `freehand`） |
+| `make openshell-setup-providers` | Provider Profile のインポートとホスト環境変数キーの境界登録 |
 | `make openshell-validate` | OpenShell ポリシー（静的・動的生成 12 パターン）と Gateway 設定の検証 |
 | `make openshell-verify-e2e` | 実機 OpenShell Gateway 接続下での E2E 隔離検証（`openshell/verify-e2e.sh`） |
 | `make build-verified AGENT=<name> PROFILE=<name>` | プロファイル指定の検証済みイメージビルド（SBOM / `pip-audit` / Trivy / ダイジェスト出力） |
@@ -34,6 +35,9 @@ EXPOSE_WEB=1 make openshell-run AGENT=dsh
 
 # 開発プロファイル指定 + コマンド確認のみ (DRY_RUN)
 DRY_RUN=1 POLICY_PROFILE=dev make openshell-run AGENT=goose
+
+# 終了時のワークスペース事後監査をスキップする場合
+SKIP_AUDIT=1 make openshell-run AGENT=freehand
 ```
 
 ## Provider 境界注入の事前準備と一括セットアップ
