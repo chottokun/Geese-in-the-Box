@@ -48,10 +48,16 @@ IMAGE_NAME="${AGENT_IMAGE:-$(printf '%s' "${META_JSON}" | python3 -c 'import jso
 POLICY_TMP="$(mktemp "/tmp/openshell-policy-${AGENT}-XXXXXX.yaml")"
 trap 'rm -f "${POLICY_TMP}"' EXIT
 
-uv run --with pyyaml python "${SCRIPT_DIR}/render-policy.py" \
-    --agent "${AGENT}" \
-    --profile "${POLICY_PROFILE}" \
+RENDER_ARGS=(
+    --agent "${AGENT}"
+    --profile "${POLICY_PROFILE}"
     --output "${POLICY_TMP}"
+)
+if [ -n "${PROVIDER_NAME}" ] || [ "${PROVIDER_MANAGED:-0}" = "1" ]; then
+    RENDER_ARGS+=(--provider-managed)
+fi
+
+uv run --with pyyaml python "${SCRIPT_DIR}/render-policy.py" "${RENDER_ARGS[@]}"
 
 if command -v openshell >/dev/null 2>&1 && [ "${DRY_RUN}" != "1" ]; then
     openshell policy lint "${POLICY_TMP}"

@@ -147,9 +147,8 @@ def test_openshell_backend_uses_real_0111_flags():
     assert ok1 and ok2 and ok3 and ok4
     assert "--allow-host" not in " ".join(recorded_cmds[0])
     assert "--add-endpoint" in recorded_cmds[0] and "--binary" in recorded_cmds[0]
-    # --any-binary と --add-endpoint は併用しない
-    assert "--any-binary" in recorded_cmds[1] and "--add-allow" in recorded_cmds[1]
-    assert "--add-endpoint" not in recorded_cmds[1]
+    # binary 未指定時も --any-binary を使わず --add-endpoint で追加する
+    assert "--add-endpoint" in recorded_cmds[1] and "--any-binary" not in recorded_cmds[1]
     assert "--remove-rule" in recorded_cmds[2]
     assert recorded_cmds[3][:4] == ["openshell", "policy", "set", "test-sb"]
 

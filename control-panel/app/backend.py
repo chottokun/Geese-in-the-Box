@@ -66,16 +66,15 @@ class OpenShellBackend:
                 "--wait",
             ]
         else:
-            # 0.1.11 では --any-binary と --add-endpoint の併用不可のため --add-allow を使用
+            # binary 未指定時は --add-endpoint で新規エンドポイントを追加する (--any-binary とは併用不可)
             args = [
                 "policy",
                 "update",
                 self.sandbox_name,
                 "--rule-name",
                 rname,
-                "--any-binary",
-                "--add-allow",
-                f"{domain}:{port}:GET:/**",
+                "--add-endpoint",
+                f"{domain}:{port}:read-only:rest:enforce",
                 "--wait",
             ]
         return self._run(args)

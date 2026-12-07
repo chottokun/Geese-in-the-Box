@@ -36,5 +36,17 @@ EXPOSE_WEB=1 make openshell-run AGENT=dsh
 DRY_RUN=1 POLICY_PROFILE=dev make openshell-run AGENT=goose
 ```
 
-## Provider 境界注入の事前準備
-OpenShell 0.1.11 で `openshell provider create` を実行するには、事前に `openshell profile` で対応するプロバイダプロファイルをインポートしておく必要があります。インポート後、起動済みサンドボックスへ `openshell sandbox provider attach <sandbox> <provider> --wait` でアタッチします。
+## Provider 境界注入の事前準備と一括セットアップ
+OpenShell 0.1.11 で商用 API（OpenAI / Anthropic / Gemini / OpenRouter）やローカル OpenAI 互換 LLM（`local-openai`）を境界注入で利用するには、`openshell/providers/*.yaml` を一括インポート・登録します（ホスト環境変数に設定済みのキーのみ bare key 形式で登録され、生キーはコマンド引数へ出力されません）。
+
+```bash
+# 全プロファイルの lint → import --global → 環境変数キーの bare key 登録
+make openshell-setup-providers
+
+# 商用 API を使わずローカル閉域のみで動かす場合
+LOCAL_LLM_API_KEY=ollama make openshell-setup-providers
+OPENSHELL_PROVIDER=local-openai make openshell-run AGENT=freehand
+
+# 商用 API（例: OpenAI）を使う場合（OPENSHELL_PROVIDER 指定時はベースポリシー側の他 LLM 許可を抑止）
+OPENSHELL_PROVIDER=openai make openshell-run AGENT=freehand
+```

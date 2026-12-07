@@ -33,7 +33,12 @@ def load_agents(path: Path = AGENTS_YAML) -> dict[str, dict[str, Any]]:
     return agents
 
 
-def build_policy(agent_name: str, agent_cfg: dict[str, Any], profile: str = "default") -> dict[str, Any]:
+def build_policy(
+    agent_name: str,
+    agent_cfg: dict[str, Any],
+    profile: str = "default",
+    provider_managed: bool = False,
+) -> dict[str, Any]:
     """OpenShell 0.1.11 実スキーマ準拠のポリシー辞書を構築する (sandbox: キーは使用しない)。"""
     if profile not in ("default", "dev"):
         raise ValueError(f"未対応のプロファイル: {profile}")
@@ -60,22 +65,23 @@ def build_policy(agent_name: str, agent_cfg: dict[str, Any], profile: str = "def
     ]
 
     network_policies: dict[str, Any] = {}
-    for rule_name, host in llm_hosts:
-        rule: dict[str, Any] = {
-            "name": rule_name,
-            "endpoints": [
-                {
-                    "host": host,
-                    "port": 443,
-                    "protocol": "rest",
-                    "enforcement": "enforce",
-                    "access": "full",
-                }
-            ],
-        }
-        if binaries:
-            rule["binaries"] = binaries
-        network_policies[rule_name] = rule
+    if not provider_managed:
+        for rule_name, host in llm_hosts:
+            rule: dict[str, Any] = {
+                "name": rule_name,
+                "endpoints": [
+                    {
+                        "host": host,
+                        "port": 443,
+                        "protocol": "rest",
+                        "enforcement": "enforce",
+                        "access": "full",
+                    }
+                ],
+            }
+            if binaries:
+                rule["binaries"] = binaries
+            network_policies[rule_name] = rule
 
     if profile == "dev":
         dev_hosts = [
@@ -118,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--profile", default="default", choices=["default", "dev"], help="ポリシープロファイル")
     parser.add_argument("--output", help="出力先 YAML ファイルパス (省略時は標準出力)")
     parser.add_argument("--print-meta", action="store_true", help="エージェントメタデータを JSON 出力")
+    parser.add_argument("--provider-managed", action="store_true", help="LLM 通信をアタッチ済み Provider のみに限定 (ベースポリシーの商用 LLM 一括許可を抑止)")
     parser.add_argument("--validate-all", action="store_true", help="全エージェント×全プロファイルを生成・静的検証")
     args = parser.parse_args(argv)
 
@@ -148,7 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(cfg, ensure_ascii=False))
         return 0
 
-    policy = build_policy(args.agent, cfg, args.profile)
+    policy = build_policy(args.agent, cfg, args.profile, provider_managed=args.provider_managed)
     errors = validator.validate_policy_dict(policy, f"{args.agent}:{args.profile}")
     if errors:
         for err in errors:

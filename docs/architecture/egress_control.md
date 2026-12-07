@@ -18,9 +18,10 @@ tags: ["openshell", "egress", "policy", "l7"]
 make openshell-validate
 ```
 
-## 2. プロファイル別ポリシー
+## 2. プロファイル別ポリシー・Provider 連携
 - `default`（既定）: 承認済み LLM API エンドポイントのみをエージェントの実行バイナリ限定で許可します。
 - `dev`: `default` に加え、開発用途の読み取り専用エンドポイント等を明示的な L7 ルールで許可します。
+- `--provider-managed`（`OPENSHELL_PROVIDER` 指定時に自動付与）: ベースポリシー側の全商用 LLM 一括許可を抑止し、`openshell/providers/*.yaml` 経由でアタッチした Provider のエンドポイントのみへ通信を限定します（例: `OPENSHELL_PROVIDER=local-openai` でローカル閉域運用）。
 
 ## 3. 実行中の動的更新 (`openshell policy update`)
 OpenShell 0.1.11 の実フラグを用い、稼働中サンドボックスのルールを再起動なしで更新できます。

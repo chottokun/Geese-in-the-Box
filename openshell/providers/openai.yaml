@@ -1,0 +1,36 @@
+id: openai
+display_name: OpenAI
+description: OpenAI API 推論プロバイダ (境界クレデンシャル注入)
+category: inference
+inference_capable: true
+credentials:
+- name: api_key
+  description: OpenAI API キー
+  env_vars:
+  - OPENAI_API_KEY
+  required: true
+  auth_style: bearer
+  header_name: authorization
+discovery:
+  credentials:
+  - api_key
+endpoints:
+- host: api.openai.com
+  port: 443
+  protocol: rest
+  access: read-write
+  enforcement: enforce
+binaries:
+- /usr/local/bin/python3
+- /usr/local/bin/python3.12
+- /opt/freehand-venv/bin/python3
+- /opt/freehand-venv/bin/freehand
+- /usr/local/bin/freehand
+- /usr/local/bin/goose
+- /usr/local/bin/opencode
+- /usr/local/bin/openclaw
+- /usr/local/bin/dsh
+- /usr/local/bin/node
+- /usr/bin/node
+- /home/sandboxuser/.local/bin/hermes
+- /usr/bin/python3
