@@ -25,7 +25,7 @@ usage() {
 オプション:
   --agent <name>          対象エージェント (freehand|goose|opencode|openclaw|dsh|hermes)
   --profile <name|path>   使用するプロファイル名または YAML パス (デフォルト: minimal)
-  --target <cli|gui>      ビルドターゲット (cli または gui。未指定時はプロファイル既定値)
+  --target <cli>          ビルドターゲット (デフォルト: cli。単一 CLI ステージ構成)
   --tag <image:tag>       出力イメージタグ (未指定時は geese-freehand:<profile>-<target>)
   --output-dir <dir>      SBOM・ダイジェスト出力先 (デフォルト: logs/sbom/<profile>-<target>)
   --fail-on-vuln          脆弱性検知時にビルドを失敗させる (FAIL_ON_VULN=1)
@@ -148,9 +148,9 @@ if [ -z "$TARGET" ]; then
 fi
 
 case "$TARGET" in
-    cli|gui) ;;
+    cli) ;;
     *)
-        echo "エラー: --target は 'cli' または 'gui' を指定してください (指定値: '${TARGET}')。" >&2
+        echo "エラー: --target は 'cli' のみサポートしています (指定値: '${TARGET}')。旧 GUI 構成は v1-docker-squid タグを参照してください。" >&2
         exit 2
         ;;
 esac

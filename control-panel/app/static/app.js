@@ -7,9 +7,7 @@ const translations = {
   ja: {
     langBtnText: "🌐 English",
     appTitle: "🎛️ Geese-in-the-Box コントロールパネル",
-    navReport: "📊 監査レポート",
-    navVnc: "🖥️ noVNC 操作",
-    navDozzle: "📜 Dozzle ログ",
+    navReport: "📊 Prometheus Metrics",
     logoutBtn: "🚪 ログアウト",
     tabBtnDashboard: "📊 監査ダッシュボード",
     tabBtnNetwork: "🔒 通信制御 (キルスイッチ・WL)",
@@ -34,7 +32,6 @@ const translations = {
     titleAudit: "📋 コントロールパネル操作監査ログ (control-panel-audit.json)",
     btnRefreshText: "🔄 更新",
     btnReloadText: "🔄 再読み込み",
-    btnReloadSquid: "🔄 Squid 再設定 (reconfigure)",
     btnAddDomain: "➕ 追加",
     placeholderAddDomain: "許可ドメインを追加 (例: .openai.com, github.com)",
     loadingText: "読み込み中...",
@@ -97,9 +94,7 @@ const translations = {
   en: {
     langBtnText: "🌐 日本語",
     appTitle: "🎛️ Geese-in-the-Box Control Panel",
-    navReport: "📊 Audit Report",
-    navVnc: "🖥️ noVNC Desktop",
-    navDozzle: "📜 Dozzle Logs",
+    navReport: "📊 Prometheus Metrics",
     logoutBtn: "🚪 Logout",
     tabBtnDashboard: "📊 Audit Dashboard",
     tabBtnNetwork: "🔒 Traffic Control (Killswitch/WL)",
@@ -124,7 +119,6 @@ const translations = {
     titleAudit: "📋 Control Panel Operation Audit Logs",
     btnRefreshText: "🔄 Refresh",
     btnReloadText: "🔄 Reload",
-    btnReloadSquid: "🔄 Squid Reconfigure",
     btnAddDomain: "➕ Add",
     placeholderAddDomain: "Add domain (e.g. .openai.com, github.com)",
     loadingText: "Loading...",
@@ -230,8 +224,6 @@ function updateStaticLabels() {
   if (el("langToggleBtn")) el("langToggleBtn").innerText = t("langBtnText");
   if (el("appTitle")) el("appTitle").innerText = t("appTitle");
   if (el("navReport")) el("navReport").innerText = t("navReport");
-  if (el("navVnc")) el("navVnc").innerText = t("navVnc");
-  if (el("navDozzle")) el("navDozzle").innerText = t("navDozzle");
   if (el("logoutBtn")) el("logoutBtn").innerText = t("logoutBtn");
 
   if (el("tabBtnDashboard")) el("tabBtnDashboard").innerText = t("tabBtnDashboard");
@@ -259,7 +251,6 @@ function updateStaticLabels() {
   document.querySelectorAll(".btnReloadText").forEach(e => e.innerText = t("btnReloadText"));
   document.querySelectorAll(".loadingText").forEach(e => e.innerText = t("loadingText"));
 
-  if (el("btnReloadSquid")) el("btnReloadSquid").innerText = t("btnReloadSquid");
   if (el("btnAddDomain")) el("btnAddDomain").innerText = t("btnAddDomain");
   if (el("newDomainInput")) el("newDomainInput").placeholder = t("placeholderAddDomain");
 
@@ -679,15 +670,6 @@ async function deleteDomain(domain) {
   }
 }
 
-async function reloadSquidConfig() {
-  try {
-    const res = await apiCall("/api/whitelist/reload", { method: "POST" });
-    showNotification(getResponseMessage(res), res.squid_reloaded ? "success" : "error");
-  } catch (err) {
-    showNotification(`${t("errPrefix")}: ${err.message}`, "error");
-  }
-}
-
 // Operation Audit
 async function loadOperationAudit() {
   try {
@@ -771,10 +753,6 @@ setInterval(() => {
 
 // Initialize on page load
 document.addEventListener("DOMContentLoaded", () => {
-  const dozzle = document.getElementById("dozzleLink");
-  if (dozzle) {
-    dozzle.href = '//' + window.location.hostname + ':8080/';
-  }
   document.documentElement.lang = currentLang;
   updateStaticLabels();
   checkAuth();

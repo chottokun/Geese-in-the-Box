@@ -96,7 +96,7 @@ def test_whitelist_reload_endpoint(test_env):
     assert res.status_code == 200
     data = res.json()
     assert "status" in data
-    assert "squid_reloaded" in data
+    assert "policy_applied" in data
 
 
 def test_temp_whitelist_corrupted_json(test_env):

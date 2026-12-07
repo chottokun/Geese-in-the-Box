@@ -6,8 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
-from app.backend import OpenShellBackend, get_control_backend_mode
-from app.squid_service import reconfigure_squid
+from app.backend import OpenShellBackend
 
 router = APIRouter(prefix="/api/killswitch", tags=["killswitch"])
 
@@ -48,16 +47,7 @@ def block_all(request: Request):
     storage.create_killswitch_backup(WHITELIST_FILE, BACKUP_FILE)
     storage.apply_block_all(WHITELIST_FILE)
 
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        reconfig_ok, reconfig_msg = reconfigure_squid()
-    elif mode == "openshell":
-        reconfig_ok, reconfig_msg = OpenShellBackend().block_all()
-    else:
-        sq_ok, sq_msg = reconfigure_squid()
-        os_ok, os_msg = OpenShellBackend().block_all()
-        reconfig_ok = sq_ok and os_ok
-        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    reconfig_ok, reconfig_msg = OpenShellBackend().block_all()
 
     log_control_operation(
         action="killswitch_block",
@@ -72,7 +62,7 @@ def block_all(request: Request):
         "message": "blocked_all",
         "message_ja": "全通信を緊急遮断しました (ALL BLOCKED)",
         "message_en": "Emergency block applied to all network traffic (ALL BLOCKED)",
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }
 
 
@@ -83,16 +73,7 @@ def unblock_all(request: Request):
 
     storage.apply_unblock_all(WHITELIST_FILE, BACKUP_FILE)
 
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        reconfig_ok, reconfig_msg = reconfigure_squid()
-    elif mode == "openshell":
-        reconfig_ok, reconfig_msg = OpenShellBackend().unblock_all()
-    else:
-        sq_ok, sq_msg = reconfigure_squid()
-        os_ok, os_msg = OpenShellBackend().unblock_all()
-        reconfig_ok = sq_ok and os_ok
-        reconfig_msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    reconfig_ok, reconfig_msg = OpenShellBackend().unblock_all()
 
     log_control_operation(
         action="killswitch_unblock",
@@ -107,5 +88,5 @@ def unblock_all(request: Request):
         "message": "unblocked_all",
         "message_ja": "通信遮断を解除しました (ONLINE)",
         "message_en": "Traffic unblocked and resumed normal operation (ONLINE)",
-        "squid_reloaded": reconfig_ok
+        "policy_applied": reconfig_ok
     }

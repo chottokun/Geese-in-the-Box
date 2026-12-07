@@ -13,8 +13,7 @@ from fastapi.responses import PlainTextResponse
 from app import storage
 from app.audit import log_control_operation
 from app.auth import get_current_user
-from app.backend import OpenShellBackend, get_control_backend_mode
-from app.squid_service import reconfigure_squid
+from app.backend import OpenShellBackend
 
 router = APIRouter(tags=["telemetry"])
 
@@ -126,15 +125,7 @@ def _trigger_auto_killswitch(reason: str) -> None:
     storage.create_killswitch_backup(whitelist_file, backup_file)
     storage.apply_block_all(whitelist_file)
 
-    mode = get_control_backend_mode()
-    if mode == "squid":
-        _ok, msg = reconfigure_squid()
-    elif mode == "openshell":
-        _ok, msg = OpenShellBackend().block_all()
-    else:
-        _ok1, sq_msg = reconfigure_squid()
-        _ok2, os_msg = OpenShellBackend().block_all()
-        msg = f"squid=({sq_msg}), openshell=({os_msg})"
+    _ok, msg = OpenShellBackend().block_all()
 
     log_control_operation(
         action="budget_killswitch_triggered",

@@ -69,73 +69,8 @@ RUN groupadd -g 1000 sandboxuser \
     && chown -R sandboxuser:sandboxuser /home/sandboxuser /workspace
 
 # 4. CLI 実行スクリプトのコピー
-COPY bin/test-egress.sh /bin/test-egress.sh
 COPY bin/start-goose.sh /bin/start-goose.sh
-RUN chmod +x /bin/test-egress.sh /bin/start-goose.sh
-
-USER sandboxuser
-WORKDIR /workspace
-
-CMD ["/bin/bash"]
-
-# ==========================================================
-# オプショナル GUI オーバーレイ (--target gui)
-# ==========================================================
-FROM cli AS gui
-
-USER root
-
-ARG TARGETARCH=amd64
-ARG GOOSE_VERSION=1.59.1
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    zenity \
-    xvfb \
-    xfce4 \
-    xfce4-terminal \
-    dbus-x11 \
-    dbus \
-    x11vnc \
-    novnc \
-    websockify \
-    fonts-noto-cjk \
-    fonts-noto-color-emoji \
-    fcitx5 \
-    fcitx5-mozc \
-    fcitx5-frontend-gtk2 \
-    fcitx5-frontend-gtk3 \
-    fcitx5-frontend-qt5 \
-    && rm -rf /var/lib/apt/lists/*
-
-# 公式 Goose Desktop GUI (.deb) のインストール + --no-sandbox ラッパー
-RUN case "${TARGETARCH}" in \
-      arm64|aarch64) DEB_ARCH="arm64" ;; \
-      *) DEB_ARCH="amd64" ;; \
-    esac \
-    && curl -fsSL "https://github.com/block/goose/releases/download/v${GOOSE_VERSION}/goose_${GOOSE_VERSION}_${DEB_ARCH}.deb" -o /tmp/goose.deb \
-    && apt-get update \
-    && apt-get install -y --no-install-recommends /tmp/goose.deb \
-    && rm -f /tmp/goose.deb \
-    && rm -rf /var/lib/apt/lists/* \
-    && if [ -f /usr/lib/goose/Goose ]; then \
-         mv /usr/lib/goose/Goose /usr/lib/goose/Goose.real \
-         && printf '#!/bin/bash\nexport GTK_IM_MODULE=fcitx\nexport QT_IM_MODULE=fcitx\nexport XMODIFIERS=@im=fcitx\nexec /usr/lib/goose/Goose.real --no-sandbox --enable-features=UseOzonePlatform --ozone-platform=x11 --enable-wayland-ime "$@"\n' > /usr/lib/goose/Goose \
-         && chmod +x /usr/lib/goose/Goose \
-         && ln -sf /usr/lib/goose/Goose /usr/local/bin/goose-desktop; \
-       fi
-
-RUN mkdir -p /home/sandboxuser/Desktop /home/sandboxuser/.config/fcitx5 \
-    && if [ -f /usr/share/applications/goose.desktop ]; then \
-        cp /usr/share/applications/goose.desktop /home/sandboxuser/Desktop/; \
-        sed -i 's|Exec=/usr/lib/goose/Goose %U|Exec=/usr/lib/goose/Goose --no-sandbox %U|g' /home/sandboxuser/Desktop/goose.desktop; \
-        chmod +x /home/sandboxuser/Desktop/goose.desktop; \
-    fi \
-    && printf "[Groups/0]\nName=Default\nDefault Layout=jp\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-jp\nLayout=\n\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[GroupOrder]\n0=Default\n" > /home/sandboxuser/.config/fcitx5/profile \
-    && chown -R sandboxuser:sandboxuser /home/sandboxuser/.config /home/sandboxuser/Desktop
-
-COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh
-COPY bin/start-desktop.sh /bin/start-desktop.sh
-RUN chmod +x /bin/lib/desktop-common.sh /bin/start-desktop.sh
+RUN chmod +x /bin/start-goose.sh
 
 USER sandboxuser
 WORKDIR /workspace

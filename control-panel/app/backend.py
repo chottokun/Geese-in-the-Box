@@ -1,4 +1,4 @@
-"""Control Panel の通信制御バックエンド抽象化 (squid / openshell / hybrid)。"""
+"""Control Panel の OpenShell 0.1.11 制御バックエンド。"""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import tempfile
 from pathlib import Path
 
 from app.ocsf_parser import parse_ocsf_lines
-from app.squid_service import reconfigure_squid
 
 
 def _sanitize_rule_name(domain: str) -> str:
@@ -128,18 +127,3 @@ class OpenShellBackend:
             return []
         events = parse_ocsf_lines(output.splitlines(), only_denied=True)
         return events[-limit:]
-
-
-class SquidBackend:
-    """既存の Squid バックエンドラッパー。"""
-
-    def reconfigure(self) -> tuple[bool, str]:
-        return reconfigure_squid()
-
-
-def get_control_backend_mode() -> str:
-    """CONTROL_BACKEND 環境変数を正規化して返す。"""
-    mode = os.getenv("CONTROL_BACKEND", "squid").strip().lower()
-    if mode in ("squid", "openshell", "hybrid"):
-        return mode
-    return "squid"

@@ -303,14 +303,7 @@ def apply_updates(repo_root: Path, evaluation: dict[str, dict[str, Any]]) -> lis
             rf"\g<1>{new_ver}",
         )
 
-        # 2. docker-compose.yml の ${<VAR>:-<VAL>} を置換
-        _replace_in_file(
-            "docker-compose.yml",
-            rf"(\$\{{{re.escape(arg_name)}:-)[^}}]+(\}})",
-            rf"\g<1>{new_ver}\g<2>",
-        )
-
-        # 3. .env.example の <VAR>=<VAL> を置換
+        # 2. .env.example の <VAR>=<VAL> を置換
         _replace_in_file(
             ".env.example",
             rf"^({re.escape(arg_name)}=)\S+",
@@ -353,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="更新可能なエージェントの設定（Dockerfile, docker-compose.yml, .env.example）を書き換えます。",
+        help="更新可能なエージェントの設定（Dockerfile, .env.example）を書き換えます。",
     )
     parser.add_argument(
         "--json",

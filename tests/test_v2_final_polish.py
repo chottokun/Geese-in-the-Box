@@ -161,13 +161,12 @@ def test_budget_and_token_killswitch_and_metrics_auth(tmp_path: Path, monkeypatc
     monkeypatch.delenv("FREEHAND_JOURNAL_PATH", raising=False)
     monkeypatch.setenv("DATA_DIR", str(data_dir))
     monkeypatch.setenv("LOGS_DIR", str(logs_dir))
-    monkeypatch.setenv("CONTROL_BACKEND", "squid")
     monkeypatch.setenv("SESSION_TOKEN_BUDGET", "100")
     monkeypatch.setenv("AUTO_KILLSWITCH_ON_BUDGET", "true")
     monkeypatch.setattr(auth, "IS_AUTH_ENABLED", False)
 
     client = TestClient(app)
-    with patch("app.telemetry.reconfigure_squid", return_value=(True, "ok")) as mock_squid:
+    with patch("app.telemetry.OpenShellBackend.block_all", return_value=(True, "ok")) as mock_block:
         res = client.post(
             "/api/telemetry/freehand",
             json={
@@ -185,7 +184,7 @@ def test_budget_and_token_killswitch_and_metrics_auth(tmp_path: Path, monkeypatc
     assert res.status_code == 200
     assert res.json()["summary"]["budget_exceeded"] is True
     assert res.json()["summary"]["auto_killswitch_triggered"] is True
-    assert mock_squid.called
+    assert mock_block.called
     assert "# ALL BLOCKED" in (data_dir / "whitelist.txt").read_text(encoding="utf-8")
 
     # METRICS_REQUIRE_AUTH=true かつ認証有効時は 401
