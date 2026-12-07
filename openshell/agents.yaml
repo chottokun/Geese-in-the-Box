@@ -17,6 +17,7 @@ agents:
     expose_ports: []
     binaries:
     - /usr/local/bin/opencode
+    - /usr/local/lib/node_modules/@opencode/cli/bin/opencode.exe
     read_only: []
     read_write:
     - /home/sandboxuser/.local/share/opencode

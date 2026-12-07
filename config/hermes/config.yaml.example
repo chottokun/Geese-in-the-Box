@@ -1,12 +1,10 @@
+# OpenShell 0.1.11 環境では Supervisor が透過的に外部通信を制御するため、
+# 個別の HTTP/HTTPS プロキシ設定は不要です。
 llm:
   provider: openai
-  base_url: ${OPENAI_BASE_URL:-http://host.docker.internal:11434/v1}
-  api_key: ${OPENAI_API_KEY:-sk-dummy}
-  model: ${GOOSE_MODEL:-gpt-4o}
+  base_url: ${OPENAI_BASE_URL:-http://host.openshell.internal:11434/v1}
+  api_key: ${LOCAL_LLM_API_KEY:-sk-dummy}
+  model: ${HERMES_MODEL:-gpt-4o}
 
 terminal:
   backend: local
-
-proxy:
-  http: http://egress-proxy:3128
-  https: http://egress-proxy:3128

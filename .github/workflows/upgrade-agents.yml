@@ -161,14 +161,14 @@ jobs:
           print("")
           print("### 自動検証結果")
           print("- 更新対象エージェントの Docker ビルドおよび `--version` スモークテスト: ✅ パス")
-          print("- `make test-unit` / `ruff check .` / `docker compose config --quiet`: ✅ パス")
+          print("- `make test-unit` / `ruff check .` / `make openshell-validate`: ✅ パス")
           PYEOF
 
       - name: ユニットテストと静的解析の実行
         run: |
           make test-unit
           uv run --with ruff ruff check .
-          docker compose --profile opencode --profile openclaw --profile dsh --profile hermes config --quiet
+          make openshell-validate
 
       - name: Pull Request の作成・更新
         uses: peter-evans/create-pull-request@v7
