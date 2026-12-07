@@ -160,3 +160,11 @@ def test_run_agent_sh_dry_run_no_persist_and_has_audit_hook():
 def test_unused_llm_pricing_removed():
     """未使用の config/llm-pricing.json が削除されていることを検証する。"""
     assert not (REPO_ROOT / "config" / "llm-pricing.json").exists()
+
+
+def test_start_openclaw_supports_gemini_api_key_and_chmod_600():
+    """start-openclaw.sh が GEMINI_API_KEY と GOOGLE_API_KEY の双方を受け付け、openclaw.json を 0600 保護すること。"""
+    text = (REPO_ROOT / "bin" / "start-openclaw.sh").read_text(encoding="utf-8")
+    assert "GEMINI_API_KEY" in text
+    assert "GOOGLE_API_KEY" in text
+    assert "os.chmod(config_path, 0o600)" in text

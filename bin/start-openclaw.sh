@@ -51,7 +51,7 @@ if anthropic_key:
     providers['anthropic'] = {'apiKey': anthropic_key}
 
 # Google (Gemini)
-google_key = os.environ.get('GOOGLE_API_KEY')
+google_key = os.environ.get('GEMINI_API_KEY') or os.environ.get('GOOGLE_API_KEY')
 if google_key:
     providers['google'] = {'apiKey': google_key}
 
@@ -107,6 +107,7 @@ config['agents'] = agents
 
 with open(config_path, 'w', encoding='utf-8') as f:
     json.dump(config, f, indent=2, ensure_ascii=False)
+os.chmod(config_path, 0o600)
 " || true
 
 GATEWAY_TOKEN="${OPENCLAW_GATEWAY_TOKEN:-}"

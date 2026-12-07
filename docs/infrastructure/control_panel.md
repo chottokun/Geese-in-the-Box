@@ -21,3 +21,7 @@ Geese-in-the-Box v2 の Control Panel は、Docker ソケット（`/var/run/dock
 ## 認証・バインド設定
 - 既定は `127.0.0.1` ローカルバインドを前提としています。
 - `CONTROL_PANEL_PASSWORD` を設定すると、管理 API および UI へセッション Cookie 認証が有効化されます。
+
+## 運用上の注意点
+- `CONTROL_PANEL_PASSWORD` 未設定時は認証が自動的に無効化されます。`CONTROL_HOST=0.0.0.0` 等でローカルホスト外へバインドする場合は、**必ず `CONTROL_PANEL_PASSWORD` を設定してください**。
+- `GET /api/status` および `GET /api/logs` は v1 互換のために残存しているエンドポイントであり、v2 環境では空データを返します。v2 の遮断ログ確認には `GET /api/openshell/denied` を使用してください。
