@@ -6,7 +6,7 @@
 
 FROM node:24-bookworm AS builder
 
-ARG DSH_VERSION=dsh-v0.2.2-rc.3
+ARG DSH_VERSION=dsh-v0.2.3-alpha.4
 
 RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /build

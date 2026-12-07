@@ -9,7 +9,7 @@ FROM debian:bookworm-slim AS cli
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-ARG OPENCODE_VERSION=2.3.0
+ARG OPENCODE_VERSION=2.4.5
 ARG EXTRA_APT_PACKAGES=""
 
 # 0. uv / uvx のマルチステージコピー
