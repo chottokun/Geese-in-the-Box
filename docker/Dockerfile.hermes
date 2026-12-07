@@ -1,12 +1,21 @@
-FROM debian:bookworm-slim
+# ==========================================================
+# Hermes Agent Multi-Stage Dockerfile (Slim-by-Default / Multi-Arch)
+# - --target cli (軽量標準): X11/noVNC なし
+# - --target gui (オプショナル): Xfce4 + noVNC + Fcitx5
+# ==========================================================
+
+FROM debian:bookworm-slim AS cli
 
 ENV DEBIAN_FRONTEND=noninteractive
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
 
-# 0. uv / uvx のマルチステージコピー（高速・安全・決定論的）
+ARG HERMES_VERSION=main
+ARG EXTRA_APT_PACKAGES=""
+
+# 0. uv / uvx のマルチステージコピー
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# 1. 全エージェント共通ベースツール + GUI/noVNC + 日本語入力
+# 1. CLI ベースツール + Hermes 固有ランタイム
 RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     wget \
@@ -16,32 +25,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     htop \
     jq \
     ripgrep \
-    # GUI デスクトップ環境 (Xfce4 + Xvfb + D-Bus)
-    xvfb \
-    xfce4 \
-    xfce4-terminal \
-    dbus-x11 \
-    dbus \
-    # VNC & Webブラウザ接続 (noVNC)
-    x11vnc \
-    novnc \
-    websockify \
-    # 日本語フォント
-    fonts-noto-cjk \
-    fonts-noto-color-emoji \
-    # 日本語入力システム (Fcitx5 + Mozc)
-    fcitx5 \
-    fcitx5-mozc \
-    fcitx5-frontend-gtk2 \
-    fcitx5-frontend-gtk3 \
-    fcitx5-frontend-qt5 \
-    && rm -rf /var/lib/apt/lists/*
-
-# 1b. Hermes 固有ランタイム・ライブラリ
-RUN apt-get update && apt-get install -y --no-install-recommends \
     nodejs \
     ffmpeg \
     libatomic1 \
+    ${EXTRA_APT_PACKAGES} \
     && rm -rf /var/lib/apt/lists/*
 
 # 2. 非rootユーザーの作成
@@ -49,29 +36,55 @@ ARG UID=1000
 ARG GID=1000
 RUN groupadd -g ${GID} sandboxuser \
     && useradd -m -u ${UID} -g sandboxuser -s /bin/bash sandboxuser \
-    && mkdir -p /workspace /home/sandboxuser/.config/fcitx5 /home/sandboxuser/Desktop \
+    && mkdir -p /workspace /home/sandboxuser/.hermes \
     && chown -R sandboxuser:sandboxuser /home/sandboxuser /workspace
 
 # 3. Hermes のインストール
-ARG HERMES_VERSION=main
 RUN if [ "${HERMES_VERSION}" = "main" ]; then \
         su - sandboxuser -c "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --channel main --skip-setup"; \
     else \
         su - sandboxuser -c "curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --branch ${HERMES_VERSION} --skip-setup"; \
     fi
 
-# 4. デスクトップ設定
-RUN printf "[Groups/0]\nName=Default\nDefault Layout=jp\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-jp\nLayout=\n\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[GroupOrder]\n0=Default\n" > /home/sandboxuser/.config/fcitx5/profile \
-    && chown -R sandboxuser:sandboxuser /home/sandboxuser/.config
+USER sandboxuser
+WORKDIR /workspace
 
-# 5. デスクトップアイコンの作成
-RUN printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Hermes Agent\nComment=Hermes Agent CLI\nExec=xfce4-terminal -e /home/sandboxuser/.local/bin/hermes\nIcon=utilities-terminal\nTerminal=false\nCategories=Development;\n' > /home/sandboxuser/Desktop/hermes.desktop \
+CMD ["/bin/bash"]
+
+# ==========================================================
+# オプショナル GUI オーバーレイ (--target gui)
+# ==========================================================
+FROM cli AS gui
+
+USER root
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    xvfb \
+    xfce4 \
+    xfce4-terminal \
+    dbus-x11 \
+    dbus \
+    x11vnc \
+    novnc \
+    websockify \
+    fonts-noto-cjk \
+    fonts-noto-color-emoji \
+    fcitx5 \
+    fcitx5-mozc \
+    fcitx5-frontend-gtk2 \
+    fcitx5-frontend-gtk3 \
+    fcitx5-frontend-qt5 \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN mkdir -p /home/sandboxuser/.config/fcitx5 /home/sandboxuser/Desktop \
+    && printf "[Groups/0]\nName=Default\nDefault Layout=jp\nDefaultIM=mozc\n\n[Groups/0/Items/0]\nName=keyboard-jp\nLayout=\n\n[Groups/0/Items/1]\nName=mozc\nLayout=\n\n[GroupOrder]\n0=Default\n" > /home/sandboxuser/.config/fcitx5/profile \
+    && printf '[Desktop Entry]\nVersion=1.0\nType=Application\nName=Hermes Agent\nComment=Hermes Agent CLI\nExec=xfce4-terminal -e /home/sandboxuser/.local/bin/hermes\nIcon=utilities-terminal\nTerminal=false\nCategories=Development;\n' > /home/sandboxuser/Desktop/hermes.desktop \
     && chmod +x /home/sandboxuser/Desktop/hermes.desktop \
-    && chown sandboxuser:sandboxuser /home/sandboxuser/Desktop/hermes.desktop
+    && chown -R sandboxuser:sandboxuser /home/sandboxuser/.config /home/sandboxuser/Desktop
 
-# 6. 実行スクリプトのコピー
+COPY bin/lib/desktop-common.sh /bin/lib/desktop-common.sh
 COPY bin/start-hermes-desktop.sh /bin/start-hermes-desktop.sh
-RUN chmod +x /bin/start-hermes-desktop.sh
+RUN chmod +x /bin/lib/desktop-common.sh /bin/start-hermes-desktop.sh
 
 USER sandboxuser
 WORKDIR /workspace

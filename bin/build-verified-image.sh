@@ -10,6 +10,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
+AGENT=""
 PROFILE="minimal"
 TARGET=""
 TAG=""
@@ -22,6 +23,7 @@ usage() {
 使い方: build-verified-image.sh [オプション]
 
 オプション:
+  --agent <name>          対象エージェント (freehand|goose|opencode|openclaw|dsh|hermes)
   --profile <name|path>   使用するプロファイル名または YAML パス (デフォルト: minimal)
   --target <cli|gui>      ビルドターゲット (cli または gui。未指定時はプロファイル既定値)
   --tag <image:tag>       出力イメージタグ (未指定時は geese-freehand:<profile>-<target>)
@@ -34,6 +36,10 @@ EOF
 
 while [ $# -gt 0 ]; do
     case "$1" in
+        --agent)
+            AGENT="${2:-}"
+            shift 2
+            ;;
         --profile)
             PROFILE="${2:-}"
             shift 2
@@ -122,6 +128,16 @@ get_json_field() {
 
 PROFILE_NAME="$(get_json_field name)"
 DOCKERFILE="$(get_json_field dockerfile)"
+if [ -n "$AGENT" ]; then
+    case "$AGENT" in
+        goose) DOCKERFILE="goose/Dockerfile" ;;
+        freehand|opencode|openclaw|dsh|hermes) DOCKERFILE="docker/Dockerfile.${AGENT}" ;;
+        *)
+            echo "エラー: 未対応のエージェントです: ${AGENT}" >&2
+            exit 2
+            ;;
+    esac
+fi
 DEFAULT_TARGET="$(get_json_field default_target)"
 PROFILE_APT="$(get_json_field apt_packages)"
 PROFILE_PIP="$(get_json_field pip_packages)"
@@ -155,11 +171,19 @@ if [ -n "${EXTRA_PIP_PACKAGES:-}" ]; then
 fi
 
 if [ -z "$TAG" ]; then
-    TAG="geese-freehand:${PROFILE_NAME}-${TARGET}"
+    if [ -n "$AGENT" ]; then
+        TAG="geese-${AGENT}:${PROFILE_NAME}-${TARGET}"
+    else
+        TAG="geese-freehand:${PROFILE_NAME}-${TARGET}"
+    fi
 fi
 
 if [ -z "$OUTPUT_DIR" ]; then
-    OUTPUT_DIR="${REPO_ROOT}/logs/sbom/${PROFILE_NAME}-${TARGET}"
+    if [ -n "$AGENT" ]; then
+        OUTPUT_DIR="${REPO_ROOT}/logs/sbom/${AGENT}-${PROFILE_NAME}-${TARGET}"
+    else
+        OUTPUT_DIR="${REPO_ROOT}/logs/sbom/${PROFILE_NAME}-${TARGET}"
+    fi
 fi
 
 DOCKERFILE_PATH="${REPO_ROOT}/${DOCKERFILE}"
@@ -205,7 +229,7 @@ cleanup_container() {
 }
 trap cleanup_container EXIT
 
-docker cp "${CONTAINER_ID}:/opt/sbom/python-packages.json" "${OUTPUT_DIR}/python-packages.json"
+docker cp "${CONTAINER_ID}:/opt/sbom/python-packages.json" "${OUTPUT_DIR}/python-packages.json" 2>/dev/null || true
 docker cp "${CONTAINER_ID}:/opt/sbom/pip-audit.json" "${OUTPUT_DIR}/pip-audit.json" || true
 
 echo "=== イメージダイジェストを記録します ==="
