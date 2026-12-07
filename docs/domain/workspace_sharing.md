@@ -17,7 +17,7 @@ tags: ["workspace", "audit", "git-hooks", "security"]
 - ワークスペース内のソースやログファイルへの生 API キー・秘密鍵の書き出し
 
 ## 自動事後監査 (`make audit-workspace`)
-セッション終了後、ホスト側で作業結果を取り込む前に以下を実行します。
+`openshell/run-agent.sh`（`make openshell-run`）はサンドボックス終了時に `bin/audit-workspace.py` を自動実行します（`DRY_RUN=1` または `SKIP_AUDIT=1` 指定時はスキップ）。手動で再検査する場合は以下を実行します。
 
 ```bash
 make audit-workspace
